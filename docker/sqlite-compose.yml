@@ -1,0 +1,17 @@
+services:
+  shorturl:
+    image: qingyu-shorturl:latest
+    container_name: qingyu-short
+    ports:
+      - "18000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_PROVIDER=sqlite
+      - SQLITE_PATH=/data/shorturl.db
+      - JWT_SECRET=08b40826e01230c8afa4acdae1a2914f878ceb5367a0d1744d28ab412825f9ca
+    volumes:
+      - shorturl-data:/data
+    restart: unless-stopped
+
+volumes:
+  shorturl-data:
