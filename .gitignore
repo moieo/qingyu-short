@@ -33,6 +33,10 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# docker build output
+/docker/*.tar
+/docker/data/
+
 # vercel
 .vercel
 

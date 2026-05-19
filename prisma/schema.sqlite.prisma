@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String    @id @default(uuid())
+  email              String    @unique
+  name               String
+  password           String
+  role               String    @default("USER")
+  apiKey             String?   @unique
+  canCreatePermanent Boolean  @default(false)
+  canCustomCode      Boolean  @default(false)
+  canSetMaxVisits    Boolean  @default(false)
+  maxVisitsLimit     Int?
+  canSetExpiration   Boolean  @default(true)
+  maxExpirationDays  Int?
+  canSetPassword     Boolean  @default(true)
+  canSetNumericPwd   Boolean  @default(true)
+  canSetTextPwd      Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  shortUrls          ShortUrl[]
+  sessions           Session[]
+}
+
+model ShortUrl {
+  id            String   @id @default(uuid())
+  shortCode     String   @unique
+  originalUrl   String
+  password      String?
+  name          String   @default("")
+  note          String?
+  passwordType  String   @default("NONE")
+  plainPassword String?
+  expiresAt     DateTime?
+  visitCount    Int      @default(0)
+  maxVisits     Int?
+  isActive      Boolean  @default(true)
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  visits        Visit[]
+
+  @@index([expiresAt])
+  @@index([userId])
+}
+
+model Visit {
+  id         String   @id @default(uuid())
+  shortUrlId String
+  shortUrl   ShortUrl @relation(fields: [shortUrlId], references: [id], onDelete: Cascade)
+  ipAddress  String?
+  userAgent  String?
+  visitedAt  DateTime @default(now())
+
+  @@index([shortUrlId])
+}
+
+model Session {
+  id         String   @id @default(uuid())
+  jti        String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress  String?
+  userAgent  String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([jti])
+}
+
+model SystemSetting {
+  id    String @id @default("system")
+  key   String @unique
+  value String
+}
