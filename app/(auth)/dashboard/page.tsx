@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import {
   Copy, Plus, Trash2, ExternalLink, Clock, Eye, Key, Power,
   Link, Activity, Lock, Search, FileText, Edit3, Check, X,
-  Filter, User, AlertTriangle, Globe,
+  Filter, User, AlertTriangle, Globe, RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,6 +68,7 @@ export default function DashboardPage() {
   const [canFullEdit, setCanFullEdit] = useState(false);
   const [defaultDomain, setDefaultDomain] = useState<string | null>(null);
   const [defaultDomainHttps, setDefaultDomainHttps] = useState(true);
+  const [copyTemplate, setCopyTemplate] = useState<string | null>(null);
 
   const { toast } = useToast();
   const fullUrl = (url: ShortUrl) => {
@@ -100,6 +101,7 @@ export default function DashboardPage() {
       if (d.ok) { setUrls(d.data.items); setTotalPages(d.data.totalPages); setTotalItems(d.data.total); setPage(d.data.page);
         if (d.data.defaultDomain !== undefined) setDefaultDomain(d.data.defaultDomain);
         if (d.data.defaultDomainHttps !== undefined) setDefaultDomainHttps(d.data.defaultDomainHttps);
+        if (d.data.copyTemplate !== undefined) setCopyTemplate(d.data.copyTemplate);
       }
     }
     catch { toast("获取链接列表失败", "error"); } finally { setLoading(false); }
@@ -217,9 +219,14 @@ export default function DashboardPage() {
             {scope === "all" ? "所有用户的短链接" : "管理和创建您的短链接"}
           </p>
         </div>
-        <Button size="sm" className="shrink-0" onClick={() => setShowCreate(true)}>
-          <Plus size={16} /><span className="hidden sm:inline">创建短链接</span><span className="sm:hidden">创建</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => fetchUrls(1)} title="刷新">
+            <RefreshCw size={16} />
+          </Button>
+          <Button size="sm" className="shrink-0" onClick={() => setShowCreate(true)}>
+            <Plus size={16} /><span className="hidden sm:inline">创建短链接</span><span className="sm:hidden">创建</span>
+          </Button>
+        </div>
       </div>
 
       {/* 统计 */}
@@ -365,7 +372,28 @@ export default function DashboardPage() {
                       {fullUrl(url)}/{url.shortCode}
                     </a>
                     <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0"
-                      onClick={() => { navigator.clipboard.writeText(`${fullUrl(url)}/${url.shortCode}`); toast("已复制", "success"); }}>
+                      onClick={() => {
+                        if (copyTemplate) {
+                          try {
+                            const fn = new Function("obj", copyTemplate);
+                            const data = {
+                              url: `${fullUrl(url)}/${url.shortCode}`,
+                              shortCode: url.shortCode,
+                              originalUrl: url.originalUrl,
+                              name: url.name || "",
+                              note: url.note || "",
+                              password: (url as any).plainPassword || "",
+                            };
+                            const result = fn(data);
+                            const text = typeof result === "string" ? result : Object.values(result).join("\n");
+                            navigator.clipboard.writeText(text);
+                            toast("已复制", "success");
+                          } catch { navigator.clipboard.writeText(`${fullUrl(url)}/${url.shortCode}`); toast("已复制", "success"); }
+                        } else {
+                          navigator.clipboard.writeText(`${fullUrl(url)}/${url.shortCode}`);
+                          toast("已复制", "success");
+                        }
+                      }}>
                       <Copy size={13} />
                     </Button>
                     {scope === "all" && url.user && (

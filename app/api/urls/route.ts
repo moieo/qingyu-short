@@ -135,13 +135,17 @@ export async function GET(req: Request) {
     domainId: undefined,
   }));
 
-  const defaultDomainSetting = await prisma.systemSetting.findUnique({ where: { key: "default_domain" } });
-  const defaultDomainHttpsSetting = await prisma.systemSetting.findUnique({ where: { key: "default_domain_https" } });
+  const [defaultDomainSetting, defaultDomainHttpsSetting, copyTemplateSetting] = await Promise.all([
+    prisma.systemSetting.findUnique({ where: { key: "default_domain" } }),
+    prisma.systemSetting.findUnique({ where: { key: "default_domain_https" } }),
+    prisma.systemSetting.findUnique({ where: { key: "copy_template" } }),
+  ]);
 
   return success({
     items, total, page, pageSize, totalPages: Math.ceil(total / pageSize),
     defaultDomain: defaultDomainSetting?.value ?? null,
     defaultDomainHttps: defaultDomainHttpsSetting?.value !== "false",
+    copyTemplate: copyTemplateSetting?.value ?? null,
   });
 }
 

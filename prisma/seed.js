@@ -41,6 +41,19 @@ async function main() {
   console.log("管理员账号: moe@moieo.net / admin123");
 }
 
+async function main() {
+  const adminExists = await prisma.user.findFirst({ where: { role: "ADMIN" } });
+  if (!adminExists) {
+    await createAdmin();
+  }
+
+  // 默认模板（始终写入）
+  await prisma.systemSetting.upsert({
+    where: { key: "copy_template" },
+    update: {},
+    create: { key: "copy_template", value: "return `\n我向你分享了一个链接：${obj.url}\n${obj.password ? '密码：' + obj.password : ''}\n`" },
+  });
+
 main()
   .catch((e) => { console.error(e); process.exit(1); })
   .finally(() => prisma.$disconnect());
