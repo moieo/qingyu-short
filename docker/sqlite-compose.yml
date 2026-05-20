@@ -8,6 +8,7 @@ services:
       - NODE_ENV=production
       - DATABASE_PROVIDER=sqlite
       - SQLITE_PATH=/data/shorturl.db
+      - SECURITY_LOG_DIR="/data/logs/security"
       - JWT_SECRET=08b40826e01230c8afa4acdae1a2914f878ceb5367a0d1744d28ab412825f9ca
     volumes:
       - shorturl-data:/data

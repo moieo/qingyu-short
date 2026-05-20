@@ -70,20 +70,29 @@ async function getStats(userId?: string) {
     select: { userAgent: true, ipAddress: true },
     take: 1000,
   });
-  const browserDist: Record<string, number> = { Chrome: 0, Firefox: 0, Safari: 0, Edge: 0, Other: 0 };
-  const osDist: Record<string, number> = { Windows: 0, macOS: 0, Linux: 0, Android: 0, iOS: 0, Other: 0 };
+  const browserDist: Record<string, number> = { Chrome: 0, Firefox: 0, Safari: 0, Edge: 0, Opera: 0, "Samsung Internet": 0, "UC Browser": 0, QQ: 0, Other: 0 };
+  const osDist: Record<string, number> = { Windows: 0, macOS: 0, Linux: 0, Android: 0, iOS: 0, "HarmonyOS": 0, "Chrome OS": 0, Other: 0 };
   for (const item of allUas) {
     const ua = item.userAgent || "";
-    if (ua.includes("Chrome") && !ua.includes("Edg")) browserDist.Chrome++;
+    if (ua.includes("Chrome") && !ua.includes("Edg") && !ua.includes("OPR") && !ua.includes("Samsung")) browserDist.Chrome++;
     else if (ua.includes("Firefox")) browserDist.Firefox++;
     else if (ua.includes("Safari") && !ua.includes("Chrome")) browserDist.Safari++;
     else if (ua.includes("Edg")) browserDist.Edge++;
+    else if (ua.includes("OPR") || ua.includes("Opera")) browserDist.Opera++;
+    else if (ua.includes("Samsung")) browserDist["Samsung Internet"]++;
+    else if (ua.includes("UCBrowser") || ua.includes("UCWEB")) browserDist["UC Browser"]++;
+    else if (ua.includes("QQBrowser") || ua.includes("QQ/")) browserDist.QQ++;
     else browserDist.Other++;
     if (ua.includes("Windows")) osDist.Windows++;
-    else if (ua.includes("Mac OS")) osDist.macOS++;
-    else if (ua.includes("Linux") && !ua.includes("Android")) osDist.Linux++;
-    else if (ua.includes("Android")) osDist.Android++;
+    else if (ua.includes("Mac OS") && !ua.includes("HarmonyOS")) osDist.macOS++;
+    else if (ua.includes("Linux") && !ua.includes("Android") && !ua.includes("HarmonyOS")) osDist.Linux++;
+    else if (ua.includes("Android")) {
+      if (ua.includes("HarmonyOS") || ua.includes("Harmony")) osDist.HarmonyOS++;
+      else osDist.Android++;
+    }
     else if (ua.includes("iPhone") || ua.includes("iPad") || ua.includes("iOS")) osDist.iOS++;
+    else if (ua.includes("CrOS") || ua.includes("Chrome OS")) osDist["Chrome OS"]++;
+    else if (ua.includes("HarmonyOS") || ua.includes("Harmony")) osDist.HarmonyOS++;
     else osDist.Other++;
   }
 

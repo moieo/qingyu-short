@@ -96,13 +96,13 @@ export default function OverviewPage() {
   // 浏览器分布
   const browserOpt: EChartsOption = {
     tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-    series: [{ type: "pie", radius: ["36%", "65%"], center: ["50%", "50%"], itemStyle: { borderRadius: 6, borderColor: isDark ? "#18181b" : "#fff", borderWidth: 2 }, label: { color: tc, fontSize: 11 }, data: stats.browserDist.length > 0 ? stats.browserDist : [{ name: "暂无", value: 1 }], color: ["#2563eb", "#ef4444", "#eab308", "#10b981", "#a1a1aa"] }],
+    series: [{ type: "pie", radius: ["36%", "65%"], center: ["50%", "50%"], itemStyle: { borderRadius: 6, borderColor: isDark ? "#18181b" : "#fff", borderWidth: 2 }, label: { color: tc, fontSize: 10, overflow: "break", width: 70 }, labelLayout: { hideOverlap: true }, data: stats.browserDist.length > 0 ? stats.browserDist : [{ name: "暂无", value: 1 }], color: ["#2563eb", "#ef4444", "#eab308", "#10b981", "#06b6d4", "#a855f7", "#f97316", "#ec4899", "#a1a1aa"] }],
   };
 
   // 操作系统分布
   const osOpt: EChartsOption = {
     tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-    series: [{ type: "pie", radius: ["36%", "65%"], center: ["50%", "50%"], itemStyle: { borderRadius: 6, borderColor: isDark ? "#18181b" : "#fff", borderWidth: 2 }, label: { color: tc, fontSize: 11 }, data: stats.osDist.length > 0 ? stats.osDist : [{ name: "暂无", value: 1 }], color: ["#2563eb", "#6b7280", "#f59e0b", "#22c55e", "#a855f7", "#a1a1aa"] }],
+    series: [{ type: "pie", radius: ["36%", "65%"], center: ["50%", "50%"], itemStyle: { borderRadius: 6, borderColor: isDark ? "#18181b" : "#fff", borderWidth: 2 }, label: { color: tc, fontSize: 10, overflow: "break", width: 70 }, labelLayout: { hideOverlap: true }, data: stats.osDist.length > 0 ? stats.osDist : [{ name: "暂无", value: 1 }], color: ["#2563eb", "#6b7280", "#f59e0b", "#22c55e", "#a855f7", "#06b6d4", "#f97316", "#a1a1aa"] }],
   };
 
   // 访问时段分布
@@ -118,7 +118,14 @@ export default function OverviewPage() {
   // 地理分布
   const geoOpt: EChartsOption = stats.geoDist.length > 0 ? {
     tooltip: { trigger: "item", formatter: "{b}: {c} ({d}%)" },
-    series: [{ type: "pie", radius: ["36%", "65%"], center: ["50%", "50%"], itemStyle: { borderRadius: 6, borderColor: isDark ? "#18181b" : "#fff", borderWidth: 2 }, label: { color: tc, fontSize: 11 }, data: stats.geoDist, color: ["#2563eb", "#ef4444", "#10b981", "#f59e0b", "#a855f7", "#06b6d4", "#ec4899", "#a1a1aa"] }],
+    series: [{
+      type: "pie", radius: ["36%", "65%"], center: ["50%", "50%"],
+      itemStyle: { borderRadius: 6, borderColor: isDark ? "#18181b" : "#fff", borderWidth: 2 },
+      label: { color: tc, fontSize: 10, overflow: "break", width: 70 },
+      labelLayout: { hideOverlap: true },
+      emphasis: { scale: false },
+      data: stats.geoDist, color: ["#2563eb", "#ef4444", "#10b981", "#f59e0b", "#a855f7", "#06b6d4", "#ec4899", "#a1a1aa"],
+    }],
   } : {};
 
   // 创建趋势

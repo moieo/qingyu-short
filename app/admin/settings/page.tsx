@@ -95,7 +95,7 @@ export default function AdminSettingsPage() {
   if (loading) return <div className="flex items-center justify-center py-16"><p className="text-zinc-400">加载中...</p></div>;
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-5xl space-y-6">
       <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">系统设置</h1>
 
       {/* 多域名 */}
@@ -144,7 +144,8 @@ export default function AdminSettingsPage() {
         </CardContent>
       </Card>
 
-      {/* 网络安全日志 */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* 网络安全日志 */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} />网络安全日志</CardTitle>
@@ -182,6 +183,7 @@ export default function AdminSettingsPage() {
           </div>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

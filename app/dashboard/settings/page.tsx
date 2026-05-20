@@ -24,9 +24,23 @@ interface Session {
 
 function parseUA(ua: string | null): { browser: string; os: string; device: string } {
   if (!ua) return { browser: "未知", os: "未知", device: "未知" };
-  const browser = ua.includes("Chrome") ? "Chrome" : ua.includes("Firefox") ? "Firefox" : ua.includes("Safari") ? "Safari" : ua.includes("Edge") ? "Edge" : "其他";
-  const os = ua.includes("Windows") ? "Windows" : ua.includes("Mac") ? "macOS" : ua.includes("Linux") ? "Linux" : ua.includes("Android") ? "Android" : ua.includes("iOS") ? "iOS" : "其他";
-  const device = ua.includes("Mobile") ? "手机" : "电脑";
+  const browser = ua.includes("Chrome") && !ua.includes("Edg") && !ua.includes("OPR") ? "Chrome"
+    : ua.includes("Firefox") ? "Firefox"
+    : ua.includes("Safari") && !ua.includes("Chrome") ? "Safari"
+    : ua.includes("Edg") ? "Edge"
+    : ua.includes("OPR") || ua.includes("Opera") ? "Opera"
+    : ua.includes("QQBrowser") || ua.includes("QQ/") ? "QQ浏览器"
+    : ua.includes("UCBrowser") || ua.includes("UCWEB") ? "UC浏览器"
+    : "其他";
+  const os = ua.includes("Windows") ? "Windows"
+    : ua.includes("Mac OS") && !ua.includes("HarmonyOS") ? "macOS"
+    : ua.includes("Android") && (ua.includes("HarmonyOS") || ua.includes("Harmony")) ? "HarmonyOS"
+    : ua.includes("Android") ? "Android"
+    : ua.includes("iPhone") || ua.includes("iPad") || ua.includes("iOS") ? "iOS"
+    : ua.includes("Linux") ? "Linux"
+    : ua.includes("CrOS") || ua.includes("Chrome OS") ? "ChromeOS"
+    : "其他";
+  const device = ua.includes("Mobile") || ua.includes("Phone") || ua.includes("iPad") ? "手机" : "电脑";
   return { browser, os, device };
 }
 

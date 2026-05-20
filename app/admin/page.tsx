@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Users, Trash2, Shield, Key, Settings, RotateCcw, AlertTriangle } from "lucide-react";
+import { Users, Trash2, Key, Settings, RotateCcw, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -99,12 +99,6 @@ export default function AdminPage() {
     } catch { toast("网络错误", "error"); } finally { setCreating(false); }
   };
 
-  const toggleRole = async (user: UserData) => {
-    const nr = user.role === "ADMIN" ? "USER" : "ADMIN";
-    const r = await fetch(`/api/admin/users/${user.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: nr }) });
-    if (r.ok) { setUsers(p => p.map(u => u.id === user.id ? { ...u, role: nr } : u)); toast("已更新", "success"); }
-  };
-
   const handleResetPassword = async () => {
     if (!resetPwdTarget || !resetPwdValue) return;
     setResetting(true);
@@ -198,9 +192,8 @@ export default function AdminPage() {
                               <AlertTriangle size={16} className="text-red-500" />
                             </Button>
                           </>
-                        ) : (
+                          ) : (
                           <>
-                            <Button variant="ghost" size="icon" onClick={() => toggleRole(user)} title="切换角色"><Shield size={16} /></Button>
                             <Button variant="ghost" size="icon" onClick={() => openPerm(user)} title="权限设置"><Settings size={16} /></Button>
                             <Button variant="ghost" size="icon" onClick={() => { setResetPwdTarget({ id: user.id, name: user.name }); setResetPwdValue(""); }} title="重置密码"><Key size={16} /></Button>
                             <Button variant="ghost" size="icon" onClick={() => setConfirmTarget({ id: user.id, action: "softdelete" })}><Trash2 size={16} className="text-red-500" /></Button>
@@ -238,9 +231,8 @@ export default function AdminPage() {
                         <Button variant="ghost" size="sm" onClick={() => setConfirmTarget({ id: user.id, action: "restore" })} className="text-green-500"><RotateCcw size={14} />恢复</Button>
                         <Button variant="ghost" size="sm" onClick={() => setConfirmTarget({ id: user.id, action: "permanent" })} className="text-red-500"><AlertTriangle size={14} />永久删除</Button>
                       </>
-                    ) : (
+                      ) : (
                       <>
-                        <Button variant="ghost" size="sm" onClick={() => toggleRole(user)}><Shield size={14} />{user.role === "ADMIN" ? "降级" : "升级"}</Button>
                         <Button variant="ghost" size="sm" onClick={() => openPerm(user)}><Settings size={14} />权限</Button>
                         <Button variant="ghost" size="sm" onClick={() => { setResetPwdTarget({ id: user.id, name: user.name }); setResetPwdValue(""); }}><Key size={14} />密码</Button>
                         <Button variant="ghost" size="sm" onClick={() => setConfirmTarget({ id: user.id, action: "softdelete" })} className="text-red-500"><Trash2 size={14} />删除</Button>
@@ -268,6 +260,13 @@ export default function AdminPage() {
       {/* 权限设置 */}
       <Dialog open={!!permTarget} onOpenChange={o => !o && setPermTarget(null)} title={`权限设置 - ${permTarget?.name || ""}`}>
         {permTarget && <div className="space-y-4">
+          <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-800">
+            <div>
+              <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">管理员</p>
+              <p className="text-xs text-zinc-500">拥有全部权限，可访问管理后台</p>
+            </div>
+            <Switch checked={permForm.role === "ADMIN"} onCheckedChange={v => setPermForm(p => ({...p, role: v ? "ADMIN" : "USER"}))} />
+          </div>
           <p className="text-xs text-zinc-400">控制用户在创建短链接时可使用的功能</p>
           <div className="space-y-3">
             <Switch id="perm-permanent" checked={!!permForm.canCreatePermanent} onCheckedChange={v => setPermForm(p => ({...p, canCreatePermanent: v}))} label="允许创建永久链接" />

@@ -32,7 +32,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
       <Header userName={user.name} onLogout={handleLogout} />
       <Sidebar userRole={user.role} />
-      <main className="flex-1 min-w-0 px-4 py-5 sm:px-6 md:pl-60 md:px-8 md:py-6">{children}</main>
+      <main className="flex-1 min-w-0 px-4 py-5 pb-20 sm:px-6 md:pl-60 md:px-8 md:py-6 md:pb-6">{children}</main>
       <MobileNav role={user.role} />
     </div>
   );

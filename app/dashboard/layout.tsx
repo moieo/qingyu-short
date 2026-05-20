@@ -30,7 +30,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* 侧栏固定定位，主内容区用左内边距腾出空间 */}
       <Sidebar userRole={user.role} />
-      <main className="flex-1 min-w-0 px-4 py-5 sm:px-6 md:pl-60 md:px-8 md:py-6">
+      <main className="flex-1 min-w-0 px-4 py-5 pb-20 sm:px-6 md:pl-60 md:px-8 md:py-6 md:pb-6">
         {children}
       </main>
 
