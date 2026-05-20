@@ -11,6 +11,7 @@ interface Props {
 export function PasswordGate({ shortCode, passwordType }: Props) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const domain = typeof window !== "undefined" ? window.location.hostname : "";
   const isNumeric = passwordType === "RANDOM_NUMERIC";
   const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
   const [textPwd, setTextPwd] = useState("");
@@ -51,7 +52,7 @@ export function PasswordGate({ shortCode, passwordType }: Props) {
       const r = await fetch(`/api/urls/${shortCode}/verify`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: pwd }),
+        body: JSON.stringify({ password: pwd, domain }),
       });
       const d = await r.json();
       if (d.ok) {

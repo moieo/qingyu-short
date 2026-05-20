@@ -9,9 +9,12 @@ export async function POST(
   { params }: { params: Promise<{ code: string }> }
 ) {
   const { code } = await params;
-  const { password } = await req.json();
+  const { password, domain } = await req.json();
 
-  const url = await prisma.shortUrl.findUnique({ where: { shortCode: code } });
+  // 按 (domain, shortCode) 查找
+  const url = domain
+    ? await prisma.shortUrl.findFirst({ where: { shortCode: code, domain } })
+    : await prisma.shortUrl.findFirst({ where: { shortCode: code, domain: null } });
   if (!url) return error("短链接不存在", 404);
   if (!url.isActive) return error("短链接已禁用", 410);
 

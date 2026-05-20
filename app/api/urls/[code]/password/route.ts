@@ -17,7 +17,7 @@ export async function PATCH(
   if (!session) return error("未登录", 401);
 
   const { code } = await params;
-  const url = await prisma.shortUrl.findUnique({ where: { shortCode: code } });
+  const url = await prisma.shortUrl.findFirst({ where: { shortCode: code } });
   if (!url) return error("未找到", 404);
   if (url.userId !== session.userId && session.role !== "ADMIN")
     return error("无权访问", 403);

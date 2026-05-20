@@ -50,7 +50,9 @@ export async function POST(req: Request) {
     if (customCode) {
       if (!/^[a-zA-Z0-9_-]{3,16}$/.test(customCode))
         return error("短码仅支持字母/数字/_-，3-16位");
-      const exists = await prisma.shortUrl.findUnique({ where: { shortCode: customCode } });
+      const exists = customCode ? await prisma.shortUrl.findFirst({
+        where: { shortCode: customCode, domain: domain || null },
+      }) : null;
       if (exists) return error("该短码已被使用");
       shortCode = customCode;
     }
@@ -77,7 +79,7 @@ export async function POST(req: Request) {
     if (!shortCode) {
       shortCode = generateShortCode();
       for (let i = 0; i < 5; i++) {
-        const exists = await prisma.shortUrl.findUnique({ where: { shortCode } });
+        const exists = await prisma.shortUrl.findFirst({ where: { shortCode, domain: domain || null } });
         if (!exists) break;
         shortCode = generateShortCode();
       }

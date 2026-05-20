@@ -45,7 +45,7 @@ model User {
 
 model ShortUrl {
   id            String       @id @default(uuid())
-  shortCode     String       @unique @map("short_code")
+  shortCode     String       @map("short_code")
   domain        String?      @map("domain")
   originalUrl   String       @map("original_url")
   password      String?      @map("password_hash")
@@ -63,6 +63,7 @@ model ShortUrl {
   updatedAt     DateTime     @updatedAt @map("updated_at")
   visits        Visit[]
 
+  @@unique([domain, shortCode])
   @@index([expiresAt])
   @@index([userId])
   @@map("short_urls")
