@@ -125,6 +125,7 @@ short-url/
 │   ├── seed.ts               # 种子数据
 │   └── migrations/           # 数据库迁移
 ├── proxy.ts                  # 路由保护 + 安全审计日志
+├── API_ACCESS.md             # API Key 接入文档
 └── package.json
 ```
 
@@ -188,10 +189,11 @@ PATCH  /api/admin/settings           # 更新设置
 
 ### API Key 接入
 
+参考详细文档：[API_ACCESS.md](./API_ACCESS.md)
+
 ```
 POST /api/access
 Authorization: Bearer <api-key>
-Body: { originalUrl, expiration?, passwordType?, customPassword? }
 ```
 
 ## 安全审计日志
