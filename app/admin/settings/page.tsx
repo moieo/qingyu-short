@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Settings, Trash2, Globe, Plus, X } from "lucide-react";
+import { Settings, Trash2, Globe, Plus, X, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -140,6 +140,25 @@ export default function AdminSettingsPage() {
                 ))}
               </div>
             )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 网络安全日志 */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} />网络安全日志</CardTitle>
+          <CardDescription>记录所有请求的安全审计日志，符合 ISO 27001 管理框架</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">启用安全日志</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                记录请求方法、路径、来源 IP、用户代理等信息，按天分文件存储
+              </p>
+            </div>
+            <Switch checked={settings.security_log_enabled === "true"} onCheckedChange={() => toggleSetting("security_log_enabled")} disabled={saving} />
           </div>
         </CardContent>
       </Card>

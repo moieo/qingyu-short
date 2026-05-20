@@ -92,16 +92,34 @@ function search(ip: string): { country: string; province: string; city: string }
   }
 }
 
+function formatChinaLocation(province: string, city: string): string {
+  const joined = `${province}${city}`;
+  if (joined.includes("香港")) return "中国香港";
+  if (joined.includes("澳门")) return "中国澳门";
+  if (joined.includes("台湾")) return "中国台湾";
+  const p = province === "0" ? "" : province;
+  const c = city === "0" ? "" : city;
+  if (p && c && c !== p) return `${p} ${c}`;
+  if (p) return p;
+  if (c) return c;
+  return "中国";
+}
+
+function matchChinaRegion(country: string, province: string, city: string): string | null {
+  const joined = `${country}${province}${city}`;
+  if (joined.includes("香港")) return "中国香港";
+  if (joined.includes("澳门")) return "中国澳门";
+  if (joined.includes("台湾")) return "中国台湾";
+  return null;
+}
+
 export function ip2location(ip: string): string {
   const info = search(ip);
   if (!info) return "内网";
   const { country, province, city } = info;
-  if (country === "中国") {
-    if (province && city && city !== province) return `${province} ${city}`;
-    if (province) return province;
-    if (city) return city;
-    return "中国";
-  }
+  if (country === "中国") return formatChinaLocation(province, city);
+  const matched = matchChinaRegion(country, province, city);
+  if (matched) return matched;
   return country || "内网";
 }
 
@@ -109,11 +127,9 @@ export function ip2country(ip: string): string {
   const info = search(ip);
   if (!info) return "内网";
   const { country, province, city } = info;
-  if (country === "中国") {
-    if (province) return province;
-    if (city) return city;
-    return "中国";
-  }
+  if (country === "中国") return formatChinaLocation(province, city);
+  const matched = matchChinaRegion(country, province, city);
+  if (matched) return matched;
   return country || "内网";
 }
 

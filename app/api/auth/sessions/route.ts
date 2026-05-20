@@ -11,6 +11,7 @@ export async function GET() {
   const sessions = await prisma.session.findMany({
     where: { userId: session.userId },
     orderBy: { lastUsedAt: "desc" },
+    take: 5,
     select: {
       id: true,
       jti: true,

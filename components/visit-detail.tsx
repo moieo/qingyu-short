@@ -159,7 +159,7 @@ export function VisitDetail({ shortCode, onClose }: Props) {
               {data.visits.map(v => (
                 <div key={v.id} className="rounded-md border border-zinc-100 bg-white p-2 text-xs dark:border-zinc-700 dark:bg-zinc-900">
                   <div className="flex items-center justify-between text-zinc-500">
-                    <span className="inline-flex items-center gap-1"><Globe size={11} />{(() => { const loc = (v as unknown as { location: string }).location; return loc === "内网" ? v.ipAddress || "内网" : loc || v.ipAddress || "未知"; })()}</span>
+                    <span className="inline-flex items-center gap-1"><Globe size={11} />{(v as unknown as { location: string }).location || v.ipAddress || "未知"}</span>
                     <span>{new Date(v.visitedAt).toLocaleString("zh-CN")}</span>
                   </div>
                   {v.userAgent && <p className="mt-0.5 truncate text-zinc-400" title={v.userAgent}><Monitor size={11} className="inline mr-1" />{v.userAgent}</p>}

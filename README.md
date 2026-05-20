@@ -118,12 +118,13 @@ short-url/
 │   ├── auth.ts               # JWT 认证
 │   ├── password.ts           # 密码工具
 │   ├── shortcode.ts          # 短码生成
-│   └── api-utils.ts          # API 响应工具
+│   ├── api-utils.ts          # API 响应工具
+│   └── security-logger.ts   # 安全审计日志（ISO 27001）
 ├── prisma/
 │   ├── schema.prisma         # 数据模型
 │   ├── seed.ts               # 种子数据
 │   └── migrations/           # 数据库迁移
-├── proxy.ts                  # 路由保护
+├── proxy.ts                  # 路由保护 + 安全审计日志
 └── package.json
 ```
 
@@ -151,6 +152,7 @@ short-url/
 - 自动清理过期短链接（兼容 Serverless Cron）
 - 管理员可关闭自动清理
 - 暗色/亮色主题切换
+- **安全审计日志**：基于 Next.js Proxy（中间件）的网络安全日志，符合 ISO 27001 管理框架，管理员可开关，按天分文件存储
 
 ## API 文档
 
@@ -191,3 +193,41 @@ POST /api/access
 Authorization: Bearer <api-key>
 Body: { originalUrl, expiration?, passwordType?, customPassword? }
 ```
+
+## 安全审计日志
+
+基于 Next.js Proxy（中间件）的网络安全日志功能，符合 **ISO 27001:2022 Annex A 8.15** 日志与监控要求。
+
+### 配置
+
+```bash
+# .env
+SECURITY_LOG_DIR="logs/security"   # 日志存储路径，默认为 logs/security/
+```
+
+### 管理
+
+管理员登录后进入 **系统设置 → 网络安全日志** 页面，通过开关启用/禁用。
+
+### 日志格式
+
+每条日志为 JSON 行格式（JSON Lines），按天分文件存储：
+
+```
+{LOG_DIR}/security-2026-05-20.log
+{LOG_DIR}/security-2026-05-21.log
+```
+
+### 日志字段
+
+| 字段 | 说明 | 对应 ISO 27001 要求 |
+|------|------|---------------------|
+| `@timestamp` | 事件时间（ISO 8601） | 日期和时间 |
+| `event.action` | 事件类型：`access`/`api`/`login`/`logout` | 事件类型 |
+| `source.ip` | 客户端 IP 地址 | 设备或位置标识符 |
+| `http.request.method` | HTTP 方法（GET/POST/PATCH/DELETE） | 活动类型 |
+| `http.request.path` | 请求路径 | 访问的资源 |
+| `user.id` | 用户 ID（已登录时） | 用户标识 |
+| `user.session` | 会话 JTI | 会话标识 |
+| `user_agent.original` | 用户代理字符串 | 设备标识 |
+| `server.domain` | 请求域名 | 系统标识 |
