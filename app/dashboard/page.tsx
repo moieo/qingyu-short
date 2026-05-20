@@ -17,7 +17,7 @@ import { VisitDetail } from "@/components/visit-detail";
 import { CreateUrlForm } from "./create-form";
 
 interface ShortUrl {
-  id: string; shortCode: string; originalUrl: string;
+  id: string; shortCode: string; domain: string | null; originalUrl: string;
   name: string | null; note: string | null;
   passwordType: string; expiresAt: string | null;
   visitCount: number; maxVisits: number | null; isActive: boolean; createdAt: string;
@@ -66,6 +66,7 @@ export default function DashboardPage() {
 
   const { toast } = useToast();
   const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
+  const fullUrl = (url: ShortUrl) => url.domain ? `https://${url.domain}` : baseUrl;
 
   const buildQuery = useCallback(() => {
     const p = new URLSearchParams();
@@ -318,10 +319,12 @@ export default function DashboardPage() {
       {loading ? (
         <div className="space-y-2">{Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} />)}</div>
       ) : urls.length === 0 ? (
-        <Card><CardContent className="flex flex-col items-center gap-4 py-16">
-          <Link size={40} className="text-zinc-300 dark:text-zinc-600" />
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">{searchQuery || hasFilters ? "没有匹配的链接" : "还没有短链接"}</p>
-        </CardContent></Card>
+        <Card>
+          <CardContent className="flex flex-col items-center gap-4 py-12 sm:py-16">
+            <Link size={40} className="text-zinc-300 dark:text-zinc-600" />
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">{searchQuery || hasFilters ? "没有匹配的链接" : "还没有短链接，点击右上角创建"}</p>
+          </CardContent>
+        </Card>
       ) : (
         <div className="space-y-2">
           {urls.map(url => {
@@ -336,12 +339,12 @@ export default function DashboardPage() {
                   {/* 行1: 短链接 + 操作 */}
                   <div className="flex items-center gap-1.5">
                     <Globe size={14} className="shrink-0 text-zinc-400" />
-                    <a href={`${baseUrl}/${url.shortCode}`} target="_blank"
+                    <a href={`${fullUrl(url)}/${url.shortCode}`} target="_blank"
                       className="truncate text-sm font-medium text-blue-600 hover:underline dark:text-blue-400">
-                      {baseUrl}/{url.shortCode}
+                      {fullUrl(url)}/{url.shortCode}
                     </a>
                     <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0"
-                      onClick={() => { navigator.clipboard.writeText(`${baseUrl}/${url.shortCode}`); toast("已复制", "success"); }}>
+                      onClick={() => { navigator.clipboard.writeText(`${fullUrl(url)}/${url.shortCode}`); toast("已复制", "success"); }}>
                       <Copy size={13} />
                     </Button>
                     {scope === "all" && url.user && (
@@ -364,7 +367,7 @@ export default function DashboardPage() {
                         <Power size={15} />
                       </Button>
                       <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-8 sm:w-8"
-                        onClick={() => window.open(`${baseUrl}/${url.shortCode}`, "_blank")} title="打开">
+                        onClick={() => window.open(`${fullUrl(url)}/${url.shortCode}`, "_blank")} title="打开">
                         <ExternalLink size={15} />
                       </Button>
                       <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-8 sm:w-8"

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { verifySession } from "@/lib/auth";
 import { success, error } from "@/lib/api-utils";
+import { ip2location } from "@/lib/geoip";
 
 /** 列出当前用户的活跃设备 */
 export async function GET() {
@@ -21,7 +22,11 @@ export async function GET() {
     },
   });
 
-  return success(sessions);
+  const result = sessions.map(s => ({
+    ...s,
+    location: ip2location(s.ipAddress || ""),
+  }));
+  return success(result);
 }
 
 /** 撤销指定设备（仅当前用户自己的） */

@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   if (!user) return error("无效的 API Key", 401);
 
   try {
-    const { originalUrl, name, note, customCode, maxVisits, expiration, passwordType, customPassword } = await req.json();
+    const { originalUrl, name, note, domain, customCode, maxVisits, expiration, passwordType, customPassword } = await req.json();
     if (!originalUrl) return error("originalUrl 不能为空");
 
     let parsedUrl;
@@ -86,6 +86,7 @@ export async function POST(req: Request) {
     const url = await prisma.shortUrl.create({
       data: {
         shortCode,
+        domain: domain || null,
         originalUrl,
         name: name || null,
         note: note || null,
@@ -98,9 +99,9 @@ export async function POST(req: Request) {
       },
     });
 
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || req.headers.get("host") || "";
+    const host = url.domain || process.env.NEXT_PUBLIC_BASE_URL || req.headers.get("host") || "";
     return success({
-      shortUrl: `${baseUrl}/${url.shortCode}`,
+      shortUrl: `${/^https?:\/\//.test(host) ? host : `https://${host}`}/${url.shortCode}`,
       shortCode: url.shortCode,
       plainPassword: url.plainPassword,
       passwordType: url.passwordType,

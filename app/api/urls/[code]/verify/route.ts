@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 import { success, error } from "@/lib/api-utils";
+import { getClientIp } from "@/lib/ip";
 
 /** 验证密码并返回真实 URL（记录访问） */
 export async function POST(
@@ -32,7 +33,7 @@ export async function POST(
   }
 
   // 记录访问
-  const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "unknown";
+  const ip = getClientIp(req);
   const ua = req.headers.get("user-agent") || "";
 
   await Promise.all([

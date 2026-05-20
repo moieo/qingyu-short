@@ -3,13 +3,30 @@ import { verifySession } from "@/lib/auth";
 import { hashPassword } from "@/lib/password";
 import { success, error } from "@/lib/api-utils";
 
-/** 管理员获取用户列表 */
-export async function GET() {
+/** 管理员获取用户列表（管理员在前，按创建时间倒序） */
+export async function GET(req: Request) {
   const session = await verifySession();
   if (!session || session.role !== "ADMIN") return error("无权访问", 403);
 
+  const url = new URL(req.url);
+  const showDeleted = url.searchParams.get("deleted") === "1";
+  const q = url.searchParams.get("q")?.trim();
+
+  const where: Record<string, unknown> = showDeleted ? {} : { deletedAt: null };
+  if (q) {
+    where.OR = [
+      { name: { contains: q } },
+      { email: { contains: q } },
+    ];
+  }
+
+  // 管理员在前，然后按创建时间倒序
   const users = await prisma.user.findMany({
-    orderBy: { createdAt: "desc" },
+    where: where as never,
+    orderBy: [
+      { role: "asc" },  // ADMIN (A) 排在 USER (U) 前面
+      { createdAt: "desc" },
+    ],
     select: {
       id: true,
       email: true,
@@ -25,6 +42,7 @@ export async function GET() {
       canSetPassword: true,
       canSetNumericPwd: true,
       canSetTextPwd: true,
+      deletedAt: true,
       createdAt: true,
       _count: { select: { shortUrls: true } },
     },
@@ -64,7 +82,7 @@ export async function POST(req: Request) {
   });
 
   return success(
-    { id: user.id, email: user.email, name: user.name, role: user.role },
+    { id: user.id, email: user.email, name: user.name, role: user.role, _count: { shortUrls: 0 } },
     201
   );
 }

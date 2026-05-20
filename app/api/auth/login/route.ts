@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/auth";
 import { verifyPassword } from "@/lib/password";
 import { success, error } from "@/lib/api-utils";
+import { getClientIp } from "@/lib/ip";
 
 export async function POST(req: Request) {
   try {
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
       role: user.role,
     });
 
-    const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "unknown";
+    const ip = getClientIp(req);
     const ua = req.headers.get("user-agent") || "";
 
     await prisma.session.create({

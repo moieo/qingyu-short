@@ -23,6 +23,7 @@ model User {
   canSetPassword     Boolean  @default(true)
   canSetNumericPwd   Boolean  @default(true)
   canSetTextPwd      Boolean  @default(true)
+  deletedAt          DateTime?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
   shortUrls          ShortUrl[]
@@ -32,6 +33,7 @@ model User {
 model ShortUrl {
   id            String   @id @default(uuid())
   shortCode     String   @unique
+  domain        String?
   originalUrl   String
   password      String?
   name          String   @default("")
@@ -78,8 +80,15 @@ model Session {
   @@index([jti])
 }
 
+model Domain {
+  id        String   @id @default(uuid())
+  domain    String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
 model SystemSetting {
-  id    String @id @default("system")
+  id    String @id @default(uuid())
   key   String @unique
   value String
 }

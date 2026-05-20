@@ -1,5 +1,6 @@
 // 种子数据脚本 (编译自 seed.ts)
 // 首次启动时创建默认管理员和系统设置
+/* eslint-disable @typescript-eslint/no-require-imports */
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
 

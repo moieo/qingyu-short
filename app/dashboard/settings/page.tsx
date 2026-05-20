@@ -19,6 +19,7 @@ interface Session {
   isActive: boolean;
   createdAt: string;
   lastUsedAt: string;
+  location: string;
 }
 
 function parseUA(ua: string | null): { browser: string; os: string; device: string } {
@@ -117,7 +118,7 @@ export default function SettingsPage() {
     else toast(d.error || "撤销失败", "error");
   };
 
-  if (loading) return <p className="text-zinc-500 py-8 text-center">加载中...</p>;
+  if (loading) return <div className="flex items-center justify-center py-16"><p className="text-zinc-400">加载中...</p></div>;
 
   return (
     <div className="space-y-6">
@@ -228,7 +229,7 @@ export default function SettingsPage() {
                           </p>
                           <p className="truncate text-xs text-zinc-500">
                             <Globe size={10} className="inline mr-0.5" />
-                            {s.ipAddress}
+                            {s.location || s.ipAddress || "未知"}
                             <span className="ml-2">{new Date(s.lastUsedAt).toLocaleString("zh-CN")}</span>
                           </p>
                         </div>

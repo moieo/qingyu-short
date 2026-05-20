@@ -136,7 +136,7 @@ export async function POST(req: Request) {
   if (!session) return error("未登录", 401);
 
   try {
-    const { originalUrl, name, note, expiration, passwordType, customPassword, customCode, maxVisits } = await req.json();
+    const { originalUrl, name, note, domain, expiration, passwordType, customPassword, customCode, maxVisits } = await req.json();
     if (!originalUrl) return error("原始 URL 不能为空");
 
     let parsedUrl;
@@ -192,6 +192,7 @@ export async function POST(req: Request) {
     const created = await prisma.shortUrl.create({
       data: {
         shortCode,
+        domain: domain || null,
         originalUrl,
         name: name || null,
         note: note || null,
@@ -207,6 +208,7 @@ export async function POST(req: Request) {
     return success({
       id: created.id,
       shortCode: created.shortCode,
+      domain: created.domain,
       originalUrl: created.originalUrl,
       name: created.name,
       note: created.note,

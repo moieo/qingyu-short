@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { redirect, notFound } from "next/navigation";
+import { getServerIp } from "@/lib/ip";
 import { PasswordGate } from "./password-gate";
 
 export default async function ShortCodePage({
@@ -28,9 +29,10 @@ export default async function ShortCodePage({
   }
 
   // 无密码 → 记录访问并重定向
+  const clientIp = await getServerIp();
   Promise.all([
     prisma.visit.create({
-      data: { shortUrlId: url.id, ipAddress: "redirect", userAgent: "" },
+      data: { shortUrlId: url.id, ipAddress: clientIp, userAgent: "" },
     }),
     prisma.shortUrl.update({
       where: { id: url.id },

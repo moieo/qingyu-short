@@ -17,6 +17,7 @@ RUN mkdir -p /out && \
   rm -rf /out/node_modules && \
   cp -r public /out/ && \
   cp -r prisma /out/ && \
+  cp -r database /out/ && \
   cp package-lock.json /out/ && \
   # standalone 输出缺少 .next/static/，需手动复制
   mkdir -p /out/.next && cp -r .next/static /out/.next/static && \

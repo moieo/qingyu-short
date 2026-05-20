@@ -52,13 +52,21 @@ const expirationOptions = [
 
 export function CreateUrlForm({ onSuccess, onCancel }: Props) {
   const [perms, setPerms] = useState<UserPerms | null>(null);
+  const [domains, setDomains] = useState<{ domain: string }[]>([]);
+  const [domainEnabled, setDomainEnabled] = useState(false);
+  const [selectedDomain, setSelectedDomain] = useState("");
   const [originalUrl, setOriginalUrl] = useState("");
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
 
   useEffect(() => {
-    fetch("/api/auth/me").then(r => r.json()).then(d => {
-      if (d.ok) setPerms(d.data);
+    fetch("/api/auth/me").then(r => r.json()).then(d => { if (d.ok) setPerms(d.data); });
+    fetch("/api/domains").then(r => r.json()).then(d => {
+      if (d.ok) {
+        setDomainEnabled(d.data.enabled);
+        setDomains(d.data.domains);
+        if (d.data.domains.length > 0) setSelectedDomain(d.data.domains[0].domain);
+      }
     });
   }, []);
   const [expiration, setExpiration] = useState("24h");
@@ -111,6 +119,7 @@ export function CreateUrlForm({ onSuccess, onCancel }: Props) {
           originalUrl,
           name: name || undefined,
           note: note || undefined,
+          domain: domainEnabled && selectedDomain ? selectedDomain : undefined,
           customCode: customCode || undefined,
           maxVisits: maxVisits || undefined,
           expiration: finalExpiration,
@@ -145,10 +154,8 @@ export function CreateUrlForm({ onSuccess, onCancel }: Props) {
 
   // 密码展示页
   if (createdData?.plainPassword) {
-    const shortUrl =
-      typeof window !== "undefined"
-        ? `${window.location.origin}/${createdData.shortCode}`
-        : `/${createdData.shortCode}`;
+    const baseUrl = domainEnabled && selectedDomain ? `https://${selectedDomain}` : typeof window !== "undefined" ? window.location.origin : "";
+    const shortUrl = `${baseUrl}/${createdData.shortCode}`;
     const isNumeric = /^\d{6}$/.test(createdData.plainPassword);
 
     return (
@@ -225,6 +232,14 @@ export function CreateUrlForm({ onSuccess, onCancel }: Props) {
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
+
+      {domainEnabled && domains.length > 0 && (
+        <div className="space-y-2">
+          <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">访问域名</span>
+          <Select value={selectedDomain} onValueChange={setSelectedDomain}
+            options={domains.map(d => ({ value: d.domain, label: d.domain }))} />
+        </div>
+      )}
 
       {perms?.canCustomCode && (
         <Input id="create-code" label="自定义短码（可选）" type="text"

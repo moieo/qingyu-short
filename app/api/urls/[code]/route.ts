@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { verifySession } from "@/lib/auth";
 import { success, error } from "@/lib/api-utils";
+import { ip2location } from "@/lib/geoip";
 
-/** 获取单个短链接详情 */
+/** 获取单个短链接详情（含 PV/UV 和每日趋势） */
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ code: string }> }
@@ -23,7 +24,37 @@ export async function GET(
   if (url.userId !== session.userId && session.role !== "ADMIN")
     return error("无权访问", 403);
 
-  return success(url);
+  // 计算 UV（独立 IP 数）
+  const uniqueIps = await prisma.visit.groupBy({
+    by: ["ipAddress"],
+    where: { shortUrlId: url.id, ipAddress: { not: null } },
+    _count: true,
+  });
+
+  // 近 7 天每日 PV
+  const dailyData: { date: string; pv: number }[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const end = new Date(start.getTime() + 86400000);
+    const count = await prisma.visit.count({
+      where: { shortUrlId: url.id, visitedAt: { gte: start, lt: end } },
+    });
+    dailyData.push({ date: start.toISOString().slice(5, 10), pv: count });
+  }
+
+  // 为访问记录添加地理位置
+  const visitsWithLocation = url.visits.map(v => ({
+    ...v,
+    location: ip2location(v.ipAddress || ""),
+  }));
+
+  return success({
+    ...url,
+    visits: visitsWithLocation,
+    uv: uniqueIps.length,
+    dailyVisits: dailyData,
+  });
 }
 
 /** 更新短链接（名称、备注、目标URL、启用状态） */

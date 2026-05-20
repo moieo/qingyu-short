@@ -15,13 +15,12 @@ export async function PATCH(
   const body = await req.json();
 
   const user = await prisma.user.findUnique({ where: { id } });
-  if (!user) return error("用户不存在", 404);
+  if (!user || user.deletedAt) return error("用户不存在", 404);
 
   const data: Record<string, unknown> = {};
   if (body.name !== undefined) data.name = body.name;
   if (body.role !== undefined) data.role = body.role;
-  if (body.canCreatePermanent !== undefined)
-    data.canCreatePermanent = body.canCreatePermanent;
+  if (body.canCreatePermanent !== undefined) data.canCreatePermanent = body.canCreatePermanent;
   if (body.password) data.password = await hashPassword(body.password);
   if (body.apiKey !== undefined) data.apiKey = body.apiKey || null;
   if (body.canCustomCode !== undefined) data.canCustomCode = body.canCustomCode;
@@ -53,7 +52,7 @@ export async function PATCH(
   });
 }
 
-/** 删除用户 */
+/** 软删除用户（标记 deletedAt） */
 export async function DELETE(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -62,16 +61,60 @@ export async function DELETE(
   if (!session || session.role !== "ADMIN") return error("无权访问", 403);
 
   const { id } = await params;
-
-  // 检查要删除的是否是最后一个管理员
   const user = await prisma.user.findUnique({ where: { id } });
   if (!user) return error("用户不存在", 404);
+  if (user.deletedAt) return error("用户已被删除", 400);
 
   if (user.role === "ADMIN") {
-    const adminCount = await prisma.user.count({ where: { role: "ADMIN" } });
+    const adminCount = await prisma.user.count({ where: { role: "ADMIN", deletedAt: null } });
     if (adminCount <= 1) return error("至少保留一个管理员账户", 400);
   }
 
+  // 软删除：标记 deletedAt，停用 API Key
+  await prisma.user.update({
+    where: { id },
+    data: { deletedAt: new Date(), apiKey: null },
+  });
+
+  return success({ message: "用户已标记删除，30天后自动清理" });
+}
+
+/** 永久删除用户 */
+export async function POST(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await verifySession();
+  if (!session || session.role !== "ADMIN") return error("无权访问", 403);
+
+  const { id } = await params;
+  const user = await prisma.user.findUnique({ where: { id } });
+  if (!user) return error("用户不存在", 404);
+  // 未软删除的用户不允许直接永久删除（防止误操作）
+  if (!user.deletedAt) return error("请先标记删除后再执行永久删除", 400);
+
+  // 级联删除会删除用户的所有关联数据
   await prisma.user.delete({ where: { id } });
-  return success({ message: "已删除" });
+  return success({ message: "用户及所有相关数据已永久删除" });
+}
+
+/** 恢复已删除用户 */
+export async function PUT(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await verifySession();
+  if (!session || session.role !== "ADMIN") return error("无权访问", 403);
+
+  const { id } = await params;
+  const user = await prisma.user.findUnique({ where: { id } });
+  if (!user) return error("用户不存在", 404);
+  if (!user.deletedAt) return error("用户未被删除", 400);
+
+  await prisma.user.update({
+    where: { id },
+    data: { deletedAt: null },
+  });
+
+  return success({ message: "用户已恢复" });
 }

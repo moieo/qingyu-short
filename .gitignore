@@ -37,6 +37,9 @@ yarn-error.log*
 /docker/*.tar
 /docker/data/
 
+# playwright test artifacts
+.playwright-mcp/
+
 # vercel
 .vercel
 
