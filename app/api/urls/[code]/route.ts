@@ -12,7 +12,7 @@ export async function GET(
   if (!session) return error("未登录", 401);
 
   const { code } = await params;
-  const url = await prisma.shortUrl.findUnique({
+  const url = await prisma.shortUrl.findFirst({
     where: { shortCode: code },
     include: {
       user: { select: { id: true, name: true, email: true } },
@@ -80,7 +80,7 @@ export async function PATCH(
   if (body.maxVisits !== undefined) data.maxVisits = body.maxVisits ? parseInt(body.maxVisits, 10) : null;
 
   const updated = await prisma.shortUrl.update({
-    where: { shortCode: code },
+    where: { id: url.id },
     data,
   });
 

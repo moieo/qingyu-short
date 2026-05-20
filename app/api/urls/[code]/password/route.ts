@@ -42,7 +42,7 @@ export async function PATCH(
 
   const newHash = await hashPassword(newPlain);
   await prisma.shortUrl.update({
-    where: { shortCode: code },
+    where: { id: url.id },
     data: { password: newHash, plainPassword: newPlain },
   });
 
