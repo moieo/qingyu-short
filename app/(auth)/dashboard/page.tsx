@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   Copy, Plus, Trash2, ExternalLink, Clock, Eye, Key, Power,
   Link, Activity, Lock, Search, FileText, Edit3, Check, X,
@@ -17,14 +17,14 @@ import { VisitDetail } from "@/components/visit-detail";
 import { CreateUrlForm } from "./create-form";
 
 interface ShortUrl {
-  id: string; shortCode: string; domain: string | null; originalUrl: string;
+  id: string; shortCode: string; domain: string | null; domainHttps?: boolean; originalUrl: string;
   name: string | null; note: string | null;
   passwordType: string; expiresAt: string | null;
   visitCount: number; maxVisits: number | null; isActive: boolean; createdAt: string;
   user?: { id: string; name: string; email: string };
 }
 
-interface EditState { code: string; field: "name" | "note" | "originalUrl"; value: string; }
+interface EditState { code: string; field: "name" | "note" | "originalUrl" | "expiresAt" | "maxVisits"; value: string; }
 interface UserBrief { id: string; name: string; email: string; }
 
 function StatsCard({ icon, label, value, className = "" }: { icon: React.ReactNode; label: string; value: string | number; className?: string }) {
@@ -48,6 +48,8 @@ export default function DashboardPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [editState, setEditState] = useState<EditState | null>(null);
+  const [customDate, setCustomDate] = useState("");
+  const editValueRef = useRef("");
   const [savingEdit, setSavingEdit] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -63,10 +65,11 @@ export default function DashboardPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const [canFullEdit, setCanFullEdit] = useState(false);
 
   const { toast } = useToast();
   const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
-  const fullUrl = (url: ShortUrl) => url.domain ? `https://${url.domain}` : baseUrl;
+  const fullUrl = (url: ShortUrl) => url.domain ? `${url.domainHttps === false ? "http" : "https"}://${url.domain}` : baseUrl;
 
   const buildQuery = useCallback(() => {
     const p = new URLSearchParams();
@@ -92,7 +95,7 @@ export default function DashboardPage() {
   }, [buildQuery, page, toast]);
 
   useEffect(() => {
-    fetch("/api/auth/me").then(r => r.json()).then(d => { if (d.ok) setIsAdmin(d.data.role === "ADMIN"); });
+    fetch("/api/auth/me").then(r => r.json()).then(d => { if (d.ok) { setIsAdmin(d.data.role === "ADMIN"); setCanFullEdit(d.data.canFullEdit || d.data.role === "ADMIN"); } });
     fetch("/api/admin/users").then(r => r.json()).then(d => { if (d.ok) setAllUsers(d.data); }).catch(() => {});
     fetchUrls(); // eslint-disable-line react-hooks/set-state-in-effect
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -119,12 +122,18 @@ export default function DashboardPage() {
     if (r.ok) { setUrls(p => p.map(u => u.shortCode === code ? { ...u, isActive: !cur } : u)); toast(cur ? "已禁用" : "已启用", "success"); }
   };
 
-  const handleSaveEdit = async () => {
+  const handleSaveEdit = async (value?: string) => {
     if (!editState) return;
+    const v = value ?? editValueRef.current ?? editState.value;
     setSavingEdit(true);
     try {
-      const r = await fetch(`/api/urls/${editState.code}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [editState.field]: editState.value }) });
-      if (r.ok) { setUrls(p => p.map(u => u.shortCode === editState.code ? { ...u, [editState.field]: editState.value } : u)); setEditState(null); }
+      const r = await fetch(`/api/urls/${editState.code}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [editState.field]: v }) });
+      if (r.ok) {
+        const d = await r.json();
+        setUrls(p => p.map(u => u.shortCode === editState.code ? { ...u, [editState.field]: d.data?.[editState.field] ?? v } : u));
+        setEditState(null);
+        toast("保存成功", "success");
+      }
       else toast("保存失败", "error");
     } catch { toast("保存失败", "error"); } finally { setSavingEdit(false); }
   };
@@ -159,10 +168,11 @@ export default function DashboardPage() {
     if (editing) {
       return (
         <div className="flex items-center gap-1">
-          <input type="text" value={editState!.value} onChange={e => setEditState({ ...editState!, value: e.target.value })}
+          <input type={field === "maxVisits" ? "number" : "text"} value={editState!.value} onChange={e => { editValueRef.current = e.target.value; setEditState({ ...editState!, value: e.target.value }); }}
             className="h-7 flex-1 rounded-md border border-zinc-300 bg-white px-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
-            autoFocus onKeyDown={e => { if (e.key === "Enter") handleSaveEdit(); if (e.key === "Escape") setEditState(null); }} />
-          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={handleSaveEdit} disabled={savingEdit}><Check size={14} /></Button>
+            autoFocus onKeyDown={e => { if (e.key === "Enter") handleSaveEdit(); if (e.key === "Escape") setEditState(null); }}
+            maxLength={field === "name" || field === "note" ? 50 : undefined} />
+          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => handleSaveEdit()} disabled={savingEdit}><Check size={14} /></Button>
           <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => setEditState(null)}><X size={14} /></Button>
         </div>
       );
@@ -388,8 +398,62 @@ export default function DashboardPage() {
 
                   {/* 行5: 元数据 */}
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
-                    <span className="inline-flex items-center gap-1"><Eye size={11} />{url.maxVisits ? `${url.visitCount}/${url.maxVisits}` : url.visitCount}</span>
-                    <span className="inline-flex items-center gap-1"><Clock size={11} />{formatDate(url.expiresAt)}</span>
+                    {canFullEdit ? (
+                      <div className="inline-flex items-center gap-1">
+                        {editState?.code === url.shortCode && editState.field === "maxVisits" ? (
+                          <div className="flex items-center gap-1">
+                            <input type="number" value={editState.value} onChange={e => { editValueRef.current = e.target.value; setEditState({ ...editState!, value: e.target.value }); }}
+                              className="h-6 w-16 rounded border border-zinc-300 bg-white px-1 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
+                              autoFocus onKeyDown={e => { if (e.key === "Enter") { editValueRef.current = e.currentTarget.value; handleSaveEdit(e.currentTarget.value); } if (e.key === "Escape") setEditState(null); }}
+                              min={0} />
+                            <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => handleSaveEdit()} disabled={savingEdit}><Check size={12} /></Button>
+                            <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => setEditState(null)}><X size={12} /></Button>
+                          </div>
+                        ) : (
+                          <span className="group inline-flex cursor-pointer items-center gap-1 text-xs text-zinc-400 underline-offset-2 hover:underline dark:text-zinc-500"
+                            onClick={() => startEdit(url.shortCode, "maxVisits", url.maxVisits ? String(url.maxVisits) : "")}>
+                            <Eye size={11} className="shrink-0" />
+                            {url.maxVisits ? `剩余 ${Math.max(0, url.maxVisits - url.visitCount)} 次` : "无限制"}
+                            <Edit3 size={11} className="shrink-0 text-zinc-300 opacity-0 transition-opacity group-hover:opacity-100" />
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="inline-flex items-center gap-1"><Eye size={11} />{url.maxVisits ? `剩余 ${Math.max(0, url.maxVisits - url.visitCount)} 次` : "无限制"}</span>
+                    )}
+                    {canFullEdit ? (
+                      <div className="inline-flex items-center gap-1">
+                        <Clock size={11} />
+                        {editState?.code === url.shortCode && editState.field === "expiresAt" ? (
+                          editState.value === "custom" ? (
+                            <input type="datetime-local" value={customDate} onChange={e => setCustomDate(e.target.value)}
+                              className="h-6 rounded border border-zinc-300 bg-white px-1 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
+                              autoFocus onBlur={() => { if (customDate) { handleSaveEdit(new Date(customDate).toISOString()); } else setEditState(null); }} />
+                          ) : (
+                            <select value={editState.value || "permanent"} onChange={e => { const v = e.target.value; if (v === "custom") { setCustomDate(""); setEditState({ ...editState!, value: "custom" }); } else setEditState({ ...editState!, value: v }); }}
+                              className="h-6 rounded border border-zinc-300 bg-white px-1 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
+                              autoFocus onBlur={() => { if (editState?.value !== "custom") handleSaveEdit(); }}>
+                              <option value="1h">1 小时后</option>
+                              <option value="12h">12 小时后</option>
+                              <option value="24h">24 小时后</option>
+                              <option value="7d">7 天后</option>
+                              <option value="30d">30 天后</option>
+                              <option value="90d">90 天后</option>
+                              <option value="1y">1 年后</option>
+                              <option value="permanent">永久</option>
+                              <option value="custom">自定义</option>
+                            </select>
+                          )
+                        ) : (
+                          <span className="cursor-pointer text-xs underline-offset-2 hover:underline dark:text-zinc-400"
+                            onClick={() => startEdit(url.shortCode, "expiresAt", url.expiresAt ? url.expiresAt : "permanent")}>
+                            {formatDate(url.expiresAt)}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="inline-flex items-center gap-1"><Clock size={11} />{formatDate(url.expiresAt)}</span>
+                    )}
                     {url.passwordType !== "NONE" && <span className="inline-flex items-center gap-1"><Key size={11} />加密</span>}
                     {!url.isActive && <span className="text-amber-500">已禁用</span>}
                     {expired && <span className="text-red-500">已过期</span>}

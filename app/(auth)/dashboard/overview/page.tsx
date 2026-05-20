@@ -85,10 +85,11 @@ export default function OverviewPage() {
   };
 
   // 热门链接
+  const truncate = (s: string, n: number) => s.length > n ? s.slice(0, n) + "…" : s;
   const barOpt: EChartsOption = stats.topUrls.length > 0 ? {
-    tooltip: { trigger: "axis", formatter: (p: unknown) => { const d = (p as { dataIndex: number }[])[0]; const u = stats.topUrls[d.dataIndex]; return `${u.name || u.shortCode}<br/>${u.visits} 次`; } },
+    tooltip: { trigger: "axis", formatter: (p: unknown) => { const d = (p as { dataIndex: number }[])[0]; const u = stats.topUrls[d.dataIndex]; return `${truncate(u.name || u.shortCode, 40)}<br/>${u.visits} 次`; } },
     xAxis: { type: "value", minInterval: 1, axisLabel: { color: tc }, splitLine: { lineStyle: { color: ac } } },
-    yAxis: { type: "category", data: stats.topUrls.map(u => u.name || u.shortCode), axisLabel: { color: tc, fontSize: 11 }, axisLine: { lineStyle: { color: ac } } },
+    yAxis: { type: "category", data: stats.topUrls.map(u => truncate(u.name || u.shortCode, 16)), axisLabel: { color: tc, fontSize: 11 }, axisLine: { lineStyle: { color: ac } } },
     grid: { left: 80, right: 24, top: 12, bottom: 12 },
     series: [{ type: "bar", data: stats.topUrls.map(u => u.visits), itemStyle: { color: "#18181b", borderRadius: [0, 4, 4, 0] }, barMaxWidth: 24 }],
   } : {};

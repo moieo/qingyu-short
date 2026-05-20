@@ -3,6 +3,25 @@ import { verifySession } from "@/lib/auth";
 import { success, error } from "@/lib/api-utils";
 import { ip2location } from "@/lib/geoip";
 
+function parseExpiration(value: string | null | undefined): Date | null {
+  if (!value || value === "permanent") return null;
+  const match = value.match(/^(\d+)(h|d|M|y)$/);
+  if (match) {
+    const num = parseInt(match[1]);
+    const unit = match[2];
+    const now = new Date();
+    switch (unit) {
+      case "h": return new Date(now.getTime() + num * 3600000);
+      case "d": return new Date(now.getTime() + num * 86400000);
+      case "M": now.setMonth(now.getMonth() + num); return now;
+      case "y": now.setFullYear(now.getFullYear() + num); return now;
+    }
+  }
+  const iso = Date.parse(value);
+  if (!isNaN(iso)) return new Date(iso);
+  return null;
+}
+
 /** 获取单个短链接详情（含 PV/UV 和每日趋势） */
 export async function GET(
   _req: Request,
@@ -16,6 +35,7 @@ export async function GET(
     where: { shortCode: code },
     include: {
       user: { select: { id: true, name: true, email: true } },
+      domain: { select: { domain: true, enableHttps: true } },
       visits: { orderBy: { visitedAt: "desc" }, take: 20 },
     },
   });
@@ -51,13 +71,16 @@ export async function GET(
 
   return success({
     ...url,
+    domain: url.domain?.domain ?? null,
+    domainHttps: url.domain?.enableHttps ?? true,
+    domainId: undefined,
     visits: visitsWithLocation,
     uv: uniqueIps.length,
     dailyVisits: dailyData,
   });
 }
 
-/** 更新短链接（名称、备注、目标URL、启用状态） */
+/** 更新短链接 */
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ code: string }> }
@@ -77,14 +100,43 @@ export async function PATCH(
   if (body.name !== undefined) data.name = body.name;
   if (body.note !== undefined) data.note = body.note;
   if (body.isActive !== undefined) data.isActive = body.isActive;
-  if (body.maxVisits !== undefined) data.maxVisits = body.maxVisits ? parseInt(body.maxVisits, 10) : null;
+
+  // maxVisits: 需要 canSetMaxVisits 或 canFullEdit 权限
+  if (body.maxVisits !== undefined) {
+    if (session.role !== "ADMIN") {
+      const user = await prisma.user.findUnique({ where: { id: session.userId } });
+      const maxVal = body.maxVisits ? parseInt(body.maxVisits, 10) : null;
+      if (maxVal && !user?.canSetMaxVisits && !user?.canFullEdit)
+        return error("无权限设置访问次数上限", 403);
+      data.maxVisits = maxVal;
+    } else {
+      data.maxVisits = body.maxVisits ? parseInt(body.maxVisits, 10) : null;
+    }
+  }
+
+  // expiresAt: 完整编辑需 canFullEdit 权限
+  if (body.expiresAt !== undefined) {
+    if (session.role !== "ADMIN") {
+      const user = await prisma.user.findUnique({ where: { id: session.userId } });
+      if (!user?.canFullEdit) return error("无权限修改过期时间", 403);
+    }
+    data.expiresAt = parseExpiration(body.expiresAt);
+  }
 
   const updated = await prisma.shortUrl.update({
     where: { id: url.id },
     data,
+    include: {
+      domain: { select: { domain: true, enableHttps: true } },
+    },
   });
 
-  return success(updated);
+  return success({
+    ...updated,
+    domain: updated.domain?.domain ?? null,
+    domainHttps: updated.domain?.enableHttps ?? true,
+    domainId: undefined,
+  });
 }
 
 /** 删除短链接 */

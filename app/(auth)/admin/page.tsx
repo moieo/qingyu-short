@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Users, Trash2, Key, Settings, RotateCcw, AlertTriangle } from "lucide-react";
+import { Users, Trash2, Key, Settings, RotateCcw, AlertTriangle, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -17,6 +17,8 @@ interface UserData {
   canSetMaxVisits: boolean; maxVisitsLimit: number | null;
   canSetExpiration: boolean; maxExpirationDays: number | null;
   canSetPassword: boolean; canSetNumericPwd: boolean; canSetTextPwd: boolean;
+  canFullEdit: boolean;
+  allowedDomains: string | null;
   deletedAt: string | null;
   createdAt: string;
   _count: { shortUrls: number };
@@ -43,6 +45,7 @@ export default function AdminPage() {
   const [newPassword, setNewPassword] = useState("");
   const [newRole, setNewRole] = useState("USER");
   const [creating, setCreating] = useState(false);
+  const [allDomains, setAllDomains] = useState<{ domain: string }[]>([]);
   const { toast } = useToast();
 
   const fetchUsers = async (opts?: { deleted?: boolean; q?: string }) => {
@@ -57,7 +60,9 @@ export default function AdminPage() {
     finally { setLoading(false); }
   };
 
-  useEffect(() => { fetchUsers(); // eslint-disable-line react-hooks/set-state-in-effect
+  useEffect(() => {
+    fetchUsers(); // eslint-disable-line react-hooks/set-state-in-effect
+    fetch("/api/admin/domains").then(r => r.json()).then(d => { if (d.ok) setAllDomains(d.data); }).catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { fetchUsers({ deleted: showDeleted }); // eslint-disable-line react-hooks/set-state-in-effect
@@ -277,6 +282,28 @@ export default function AdminPage() {
             {permForm.canSetExpiration && <Input id="perm-exp-days" label="最大天数" type="number" min={1} placeholder="留空不限制" value={String(permForm.maxExpirationDays || "")} onChange={e => setPermForm(p => ({...p, maxExpirationDays: e.target.value || null}))} />}
             <Switch id="perm-pwd" checked={!!permForm.canSetPassword} onCheckedChange={v => setPermForm(p => ({...p, canSetPassword: v}))} label="密码保护" />
             {!!permForm.canSetPassword && <><Switch id="perm-num-pwd" checked={!!permForm.canSetNumericPwd} onCheckedChange={v => setPermForm(p => ({...p, canSetNumericPwd: v}))} label="数字密码" /><Switch id="perm-text-pwd" checked={!!permForm.canSetTextPwd} onCheckedChange={v => setPermForm(p => ({...p, canSetTextPwd: v}))} label="文本密码" /></>}
+            <Switch id="perm-full-edit" checked={!!permForm.canFullEdit} onCheckedChange={v => setPermForm(p => ({...p, canFullEdit: v}))} label="完整编辑（可修改过期时间/访问次数）" />
+          </div>
+          <p className="border-t border-zinc-200 pt-3 text-xs text-zinc-400 dark:border-zinc-700">域名权限</p>
+          <div className="space-y-2">
+            {allDomains.map(d => {
+              const allowed: string[] = permForm.allowedDomains ? JSON.parse(permForm.allowedDomains) : [];
+              const checked = allowed.includes(d.domain);
+              return (
+                <label key={d.domain} className="flex cursor-pointer items-center gap-2 rounded-md border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700">
+                  <input type="checkbox" checked={checked} onChange={e => {
+                    const newAllowed = e.target.checked
+                      ? [...allowed, d.domain]
+                      : allowed.filter((x: string) => x !== d.domain);
+                    setPermForm(p => ({...p, allowedDomains: JSON.stringify(newAllowed)}));
+                  }} className="h-4 w-4 rounded" />
+                  <Globe size={14} className="text-zinc-400" />
+                  {d.domain}
+                </label>
+              );
+            })}
+            {allDomains.length === 0 && <p className="text-xs text-zinc-400">暂未配置域名</p>}
+            {permForm.allowedDomains === "[]" && <p className="text-xs text-amber-500">未选择任何域名时用户看不到域名列表，只能使用默认域名</p>}
           </div>
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setPermTarget(null)}>取消</Button><Button onClick={savePerms} disabled={savingPerm}>{savingPerm ? "保存中..." : "保存"}</Button></div>
         </div>}

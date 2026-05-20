@@ -27,6 +27,7 @@ async function main() {
       canSetPassword: true,
       canSetNumericPwd: true,
       canSetTextPwd: true,
+      canFullEdit: true,
     },
   });
 

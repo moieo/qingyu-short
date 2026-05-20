@@ -38,7 +38,7 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (data.ok) {
-        router.push("/dashboard");
+        router.replace("/dashboard");
       } else {
         toast(data.error || "登录失败", "error");
       }

@@ -80,7 +80,7 @@ export function VisitDetail({ shortCode, onClose }: Props) {
   } : {};
 
   return (
-    <Dialog open onOpenChange={o => !o && onClose()} title={`/${shortCode} 详情`}>
+    <Dialog open onOpenChange={o => !o && onClose()} title="访问详情">
       {loading ? (
         <p className="py-4 text-sm text-zinc-400">加载中...</p>
       ) : data ? (

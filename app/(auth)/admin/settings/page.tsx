@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Settings, Trash2, Globe, Plus, X, ShieldCheck } from "lucide-react";
+import { Settings, Trash2, Globe, Plus, X, ShieldCheck, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
+import { Dialog } from "@/components/ui/dialog";
 
 interface Domain {
   id: string;
   domain: string;
   isActive: boolean;
+  enableHttps: boolean;
 }
 
 export default function AdminSettingsPage() {
@@ -20,7 +22,11 @@ export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [newDomain, setNewDomain] = useState("");
+  const [newDomainHttps, setNewDomainHttps] = useState(true);
   const [adding, setAdding] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; domain: string; totalLinks: number; permanentLinks: number } | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const { toast } = useToast();
 
   const fetchData = async () => {
@@ -60,7 +66,7 @@ export default function AdminSettingsPage() {
     try {
       const r = await fetch("/api/admin/domains", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ domain: newDomain.trim() }),
+        body: JSON.stringify({ domain: newDomain.trim(), enableHttps: newDomainHttps }),
       });
       const d = await r.json();
       if (d.ok) { setDomains(p => [d.data, ...p]); setNewDomain(""); toast("域名已添加", "success"); }
@@ -80,9 +86,39 @@ export default function AdminSettingsPage() {
     }
   };
 
-  const deleteDomain = async (id: string) => {
-    const r = await fetch(`/api/admin/domains/${id}`, { method: "DELETE" });
-    if (r.ok) { setDomains(p => p.filter(d => d.id !== id)); toast("已删除", "success"); }
+  const deleteDomain = async (id: string, domain: string) => {
+    const r = await fetch(`/api/admin/domains/${id}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const d = await r.json();
+    if (d.ok && d.data?.requiresConfirm) {
+      setDeleteTarget({ id, domain, totalLinks: d.data.totalLinks, permanentLinks: d.data.permanentLinks });
+      setDeleteConfirmText("");
+    } else if (d.ok) {
+      setDomains(p => p.filter(d => d.id !== id));
+      toast("已删除", "success");
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const r = await fetch(`/api/admin/domains/${deleteTarget.id}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmed: true }),
+      });
+      const d = await r.json();
+      if (d.ok) {
+        setDomains(p => p.filter(x => x.id !== deleteTarget.id));
+        setDeleteTarget(null);
+        toast("已删除", "success");
+      } else toast(d.error || "删除失败", "error");
+    } catch { toast("网络错误", "error"); }
+    finally { setDeleting(false); }
   };
 
   const runCleanup = async () => {
@@ -117,9 +153,15 @@ export default function AdminSettingsPage() {
 
           <div className="border-t border-zinc-200 pt-4 dark:border-zinc-700">
             <div className="flex items-center gap-2 mb-3">
-              <Input value={newDomain} onChange={e => setNewDomain(e.target.value)}
-                placeholder="example.com" className="flex-1"
-                onKeyDown={e => e.key === "Enter" && addDomain()} />
+              <div className="flex flex-1 items-center gap-2">
+                <Input value={newDomain} onChange={e => setNewDomain(e.target.value)}
+                  placeholder="example.com" className="flex-1"
+                  onKeyDown={e => e.key === "Enter" && addDomain()} />
+                <label className="flex shrink-0 cursor-pointer items-center gap-1 text-xs text-zinc-500">
+                  <input type="checkbox" checked={newDomainHttps} onChange={e => setNewDomainHttps(e.target.checked)} className="h-3.5 w-3.5 rounded" />
+                  HTTPS
+                </label>
+              </div>
               <Button size="sm" onClick={addDomain} disabled={adding}>
                 <Plus size={14} />添加
               </Button>
@@ -132,8 +174,12 @@ export default function AdminSettingsPage() {
                   <div key={d.id} className="flex items-center gap-2 rounded-md border border-zinc-200 px-3 py-2 dark:border-zinc-700">
                     <Globe size={14} className="shrink-0 text-zinc-400" />
                     <span className="flex-1 text-sm text-zinc-900 dark:text-zinc-100">{d.domain}</span>
+                    <div className="flex items-center gap-1 text-xs text-zinc-400">
+                      <Lock size={11} />
+                      {d.enableHttps ? "HTTPS" : "HTTP"}
+                    </div>
                     <Switch checked={d.isActive} onCheckedChange={() => toggleDomain(d.id, d.isActive)} />
-                    <button onClick={() => deleteDomain(d.id)} className="p-1 text-zinc-400 hover:text-red-500">
+                    <button onClick={() => deleteDomain(d.id, d.domain)} className="p-1 text-zinc-400 hover:text-red-500">
                       <X size={14} />
                     </button>
                   </div>
@@ -184,6 +230,24 @@ export default function AdminSettingsPage() {
         </CardContent>
       </Card>
       </div>
+
+      <Dialog open={!!deleteTarget} onOpenChange={open => { if (!open) { setDeleteTarget(null); setDeleteConfirmText(""); }}} title="删除域名" description={`确定要删除域名 ${deleteTarget?.domain ?? ""} 吗？`}>
+        <div className="space-y-4 py-2">
+          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
+            <p>该域名下共有 <strong>{deleteTarget?.totalLinks ?? 0}</strong> 个短链接，其中 <strong>{deleteTarget?.permanentLinks ?? 0}</strong> 个为永久链接。</p>
+            <p className="mt-1">删除域名后，这些链接将无法访问。</p>
+          </div>
+          <div>
+            <p className="mb-1 text-sm text-zinc-600 dark:text-zinc-400">请输入 <strong>确认删除</strong> 以继续：</p>
+            <Input value={deleteConfirmText} onChange={e => setDeleteConfirmText(e.target.value)}
+              placeholder="确认删除" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => { setDeleteTarget(null); setDeleteConfirmText(""); }} disabled={deleting}>取消</Button>
+            <Button variant="destructive" onClick={confirmDelete} disabled={deleteConfirmText !== "确认删除" || deleting}>{deleting ? "删除中..." : "确认删除"}</Button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }

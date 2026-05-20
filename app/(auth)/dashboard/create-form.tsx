@@ -52,7 +52,7 @@ const expirationOptions = [
 
 export function CreateUrlForm({ onSuccess, onCancel }: Props) {
   const [perms, setPerms] = useState<UserPerms | null>(null);
-  const [domains, setDomains] = useState<{ domain: string }[]>([]);
+  const [domains, setDomains] = useState<{ domain: string; enableHttps: boolean }[]>([]);
   const [domainEnabled, setDomainEnabled] = useState(false);
   const [selectedDomain, setSelectedDomain] = useState("");
   const [originalUrl, setOriginalUrl] = useState("");
@@ -154,7 +154,9 @@ export function CreateUrlForm({ onSuccess, onCancel }: Props) {
 
   // 密码展示页
   if (createdData?.plainPassword) {
-    const baseUrl = domainEnabled && selectedDomain ? `https://${selectedDomain}` : typeof window !== "undefined" ? window.location.origin : "";
+    const selDomain = domains.find(d => d.domain === selectedDomain);
+    const protocol = selDomain?.enableHttps === false ? "http" : "https";
+    const baseUrl = domainEnabled && selectedDomain ? `${protocol}://${selectedDomain}` : typeof window !== "undefined" ? window.location.origin : "";
     const shortUrl = `${baseUrl}/${createdData.shortCode}`;
     const isNumeric = /^\d{6}$/.test(createdData.plainPassword);
 
@@ -221,6 +223,7 @@ export function CreateUrlForm({ onSuccess, onCancel }: Props) {
         value={name}
         onChange={(e) => { setName(e.target.value); setErrors(p => ({...p, name: ""})); }}
         error={errors.name}
+        maxLength={50}
         required
       />
 
@@ -231,13 +234,14 @@ export function CreateUrlForm({ onSuccess, onCancel }: Props) {
         placeholder="添加备注信息"
         value={note}
         onChange={(e) => setNote(e.target.value)}
+        maxLength={50}
       />
 
       {domainEnabled && domains.length > 0 && (
         <div className="space-y-2">
           <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">访问域名</span>
           <Select value={selectedDomain} onValueChange={setSelectedDomain}
-            options={domains.map(d => ({ value: d.domain, label: d.domain }))} />
+            options={domains.map(d => ({ value: d.domain, label: `${d.domain}${d.enableHttps === false ? " (HTTP)" : ""}` }))} />
         </div>
       )}
 

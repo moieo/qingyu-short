@@ -47,11 +47,15 @@ export async function POST(req: Request) {
 
     // 自定义短码校验
     let shortCode = "";
+    let domainRecord: { id: string } | null = null;
+    if (domain) domainRecord = await prisma.domain.findUnique({ where: { domain } });
+    const domainId = domainRecord?.id ?? null;
+
     if (customCode) {
       if (!/^[a-zA-Z0-9_-]{3,16}$/.test(customCode))
         return error("短码仅支持字母/数字/_-，3-16位");
       const exists = customCode ? await prisma.shortUrl.findFirst({
-        where: { shortCode: customCode, domain: domain || null },
+        where: { shortCode: customCode, domainId },
       }) : null;
       if (exists) return error("该短码已被使用");
       shortCode = customCode;
@@ -79,7 +83,7 @@ export async function POST(req: Request) {
     if (!shortCode) {
       shortCode = generateShortCode();
       for (let i = 0; i < 5; i++) {
-        const exists = await prisma.shortUrl.findFirst({ where: { shortCode, domain: domain || null } });
+        const exists = await prisma.shortUrl.findFirst({ where: { shortCode, domainId } });
         if (!exists) break;
         shortCode = generateShortCode();
       }
@@ -88,7 +92,7 @@ export async function POST(req: Request) {
     const url = await prisma.shortUrl.create({
       data: {
         shortCode,
-        domain: domain || null,
+        domainId,
         originalUrl,
         name: name || null,
         note: note || null,
@@ -101,7 +105,7 @@ export async function POST(req: Request) {
       },
     });
 
-    const host = url.domain || process.env.NEXT_PUBLIC_BASE_URL || req.headers.get("host") || "";
+    const host = domainId ? domain : process.env.NEXT_PUBLIC_BASE_URL || req.headers.get("host") || "";
     return success({
       shortUrl: `${/^https?:\/\//.test(host) ? host : `https://${host}`}/${url.shortCode}`,
       shortCode: url.shortCode,

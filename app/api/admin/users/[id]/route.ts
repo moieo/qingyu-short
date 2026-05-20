@@ -19,10 +19,9 @@ export async function PATCH(
 
   const data: Record<string, unknown> = {};
   if (body.name !== undefined) data.name = body.name;
-  if (body.role !== undefined) data.role = body.role;
-  if (body.canCreatePermanent !== undefined) data.canCreatePermanent = body.canCreatePermanent;
   if (body.password) data.password = await hashPassword(body.password);
   if (body.apiKey !== undefined) data.apiKey = body.apiKey || null;
+  if (body.canCreatePermanent !== undefined) data.canCreatePermanent = body.canCreatePermanent;
   if (body.canCustomCode !== undefined) data.canCustomCode = body.canCustomCode;
   if (body.canSetMaxVisits !== undefined) data.canSetMaxVisits = body.canSetMaxVisits;
   if (body.maxVisitsLimit !== undefined) data.maxVisitsLimit = body.maxVisitsLimit ? parseInt(body.maxVisitsLimit, 10) : null;
@@ -31,6 +30,17 @@ export async function PATCH(
   if (body.canSetPassword !== undefined) data.canSetPassword = body.canSetPassword;
   if (body.canSetNumericPwd !== undefined) data.canSetNumericPwd = body.canSetNumericPwd;
   if (body.canSetTextPwd !== undefined) data.canSetTextPwd = body.canSetTextPwd;
+  if (body.canFullEdit !== undefined) data.canFullEdit = body.canFullEdit;
+  if (body.allowedDomains !== undefined) data.allowedDomains = body.allowedDomains;
+
+  // 角色变更时检查是否唯一管理员
+  if (body.role !== undefined && body.role !== user.role) {
+    if (user.role === "ADMIN" && body.role !== "ADMIN") {
+      const adminCount = await prisma.user.count({ where: { role: "ADMIN", deletedAt: null } });
+      if (adminCount <= 1) return error("至少保留一个管理员账户", 400);
+    }
+    data.role = body.role;
+  }
 
   const updated = await prisma.user.update({ where: { id }, data });
 
@@ -49,6 +59,8 @@ export async function PATCH(
     canSetPassword: updated.canSetPassword,
     canSetNumericPwd: updated.canSetNumericPwd,
     canSetTextPwd: updated.canSetTextPwd,
+    canFullEdit: updated.canFullEdit,
+    allowedDomains: updated.allowedDomains,
   });
 }
 

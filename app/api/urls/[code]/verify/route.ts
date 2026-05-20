@@ -12,9 +12,12 @@ export async function POST(
   const { password, domain } = await req.json();
 
   // 按 (domain, shortCode) 查找
-  const url = domain
-    ? await prisma.shortUrl.findFirst({ where: { shortCode: code, domain } })
-    : await prisma.shortUrl.findFirst({ where: { shortCode: code, domain: null } });
+  let domainId: string | null = null;
+  if (domain) {
+    const domainRecord = await prisma.domain.findUnique({ where: { domain } });
+    if (domainRecord) domainId = domainRecord.id;
+  }
+  const url = await prisma.shortUrl.findFirst({ where: { shortCode: code, domainId } });
   if (!url) return error("短链接不存在", 404);
   if (!url.isActive) return error("短链接已禁用", 410);
 

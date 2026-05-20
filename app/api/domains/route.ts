@@ -11,8 +11,22 @@ export async function GET() {
   const setting = await prisma.systemSetting.findUnique({ where: { key: "multi_domain_enabled" } });
   const enabled = setting?.value === "true";
 
+  // 获取用户的域名权限
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { allowedDomains: true },
+  });
+  const allowedSet = user?.allowedDomains
+    ? new Set(JSON.parse(user.allowedDomains) as string[])
+    : null;
+
+  const where: Record<string, unknown> = { isActive: true };
+  if (allowedSet && enabled) {
+    where.domain = { in: [...allowedSet] };
+  }
+
   const domains = await prisma.domain.findMany({
-    where: { isActive: true },
+    where,
     orderBy: { createdAt: "desc" },
   });
 

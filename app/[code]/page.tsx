@@ -13,20 +13,26 @@ export default async function ShortCodePage({
   const h = await headers();
   const host = h.get("x-real-host") || h.get("x-forwarded-host") || h.get("host") || "";
 
-  // 按 (domain, shortCode) 查找，支持多域名隔离
+  // 按 (domainId, shortCode) 查找，支持多域名隔离
   const domain = host ? host.replace(/:\d+$/, "") : null;
+  let domainId: string | null = null;
+  if (domain) {
+    const domainRecord = await prisma.domain.findUnique({ where: { domain } });
+    if (domainRecord) domainId = domainRecord.id;
+  }
   const url = await prisma.shortUrl.findFirst({
-    where: domain
-      ? { shortCode: code, domain }
-      : { shortCode: code, domain: null },
+    where: { shortCode: code, domainId },
   });
 
   // 回退：域名匹配不到时尝试无域名记录
   if (!url && domain) {
     const fallback = await prisma.shortUrl.findFirst({
-      where: { shortCode: code, domain: null },
+      where: { shortCode: code, domainId: null },
     });
     if (fallback) {
+      if (!fallback.isActive) notFound();
+      if (fallback.expiresAt && new Date() > fallback.expiresAt) notFound();
+      if (fallback.maxVisits && fallback.visitCount >= fallback.maxVisits) notFound();
       const ip = await getServerIp();
       Promise.all([
         prisma.visit.create({ data: { shortUrlId: fallback.id, ipAddress: ip, userAgent: "" } }),

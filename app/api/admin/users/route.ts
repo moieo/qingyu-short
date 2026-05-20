@@ -42,6 +42,8 @@ export async function GET(req: Request) {
       canSetPassword: true,
       canSetNumericPwd: true,
       canSetTextPwd: true,
+      canFullEdit: true,
+      allowedDomains: true,
       deletedAt: true,
       createdAt: true,
       _count: { select: { shortUrls: true } },

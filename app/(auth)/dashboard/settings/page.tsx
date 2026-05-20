@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
+import NextLink from "next/link";
 
 interface Session {
   id: string;
@@ -169,10 +170,10 @@ export default function SettingsPage() {
               <p className="text-sm text-zinc-500 dark:text-zinc-400">
                 查看完整的 API 接口文档，包括认证、短链接 CRUD、API Key 接入和管理后台接口。
               </p>
-              <a href="/api-docs" target="_blank"
+              <NextLink href="/api-docs" target="_blank"
                 className="mt-3 inline-flex h-10 items-center rounded-md bg-zinc-900 px-4 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200">
                 查看 API 文档 →
-              </a>
+              </NextLink>
             </CardContent>
           </Card>
         </div>

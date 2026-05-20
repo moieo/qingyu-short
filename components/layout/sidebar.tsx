@@ -1,14 +1,14 @@
 "use client";
 
 import { BarChart3, Link as LinkIcon, Settings, Users, Cog } from "lucide-react";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
+import NextLink from "next/link";
 
 interface SidebarProps {
   userRole: string;
 }
 
 export function Sidebar({ userRole }: SidebarProps) {
-  const router = useRouter();
   const pathname = usePathname();
 
   const isActive = (href: string) => {
@@ -34,12 +34,12 @@ export function Sidebar({ userRole }: SidebarProps) {
         {mainNav.map((item) => {
           const active = isActive(item.href);
           return (
-            <button key={item.href} onClick={() => router.push(item.href)}
+            <NextLink key={item.href} href={item.href}
               className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                 active ? "bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100" : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
               }`}>
               <item.icon size={18} />{item.label}
-            </button>
+            </NextLink>
           );
         })}
 
@@ -49,12 +49,12 @@ export function Sidebar({ userRole }: SidebarProps) {
             {adminNav.map((item) => {
               const active = isActive(item.href);
               return (
-                <button key={item.href} onClick={() => router.push(item.href)}
+                <NextLink key={item.href} href={item.href}
                   className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                     active ? "bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100" : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
                   }`}>
                   <item.icon size={18} />{item.label}
-                </button>
+                </NextLink>
               );
             })}
           </>
