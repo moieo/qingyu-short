@@ -6,7 +6,7 @@ WORKDIR /app
 
 # 安装所有依赖并生成 lockfile
 COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile && test -f yarn.lock
+RUN yarn install --frozen-lockfile --ignore-scripts && test -f yarn.lock
 
 # 复制源码并构建
 COPY . .
