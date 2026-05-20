@@ -86,6 +86,17 @@ export default function AdminSettingsPage() {
     }
   };
 
+  const toggleDomainHttps = async (id: string, current: boolean) => {
+    const r = await fetch(`/api/admin/domains/${id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enableHttps: !current }),
+    });
+    if (r.ok) {
+      setDomains(p => p.map(d => d.id === id ? { ...d, enableHttps: !current } : d));
+      toast("已更新", "success");
+    }
+  };
+
   const deleteDomain = async (id: string, domain: string) => {
     const r = await fetch(`/api/admin/domains/${id}`, {
       method: "DELETE",
@@ -176,7 +187,8 @@ export default function AdminSettingsPage() {
                     <span className="flex-1 text-sm text-zinc-900 dark:text-zinc-100">{d.domain}</span>
                     <div className="flex items-center gap-1 text-xs text-zinc-400">
                       <Lock size={11} />
-                      {d.enableHttps ? "HTTPS" : "HTTP"}
+                      <span className="w-8">{d.enableHttps ? "HTTPS" : "HTTP"}</span>
+                      <Switch checked={d.enableHttps} onCheckedChange={() => toggleDomainHttps(d.id, d.enableHttps)} />
                     </div>
                     <Switch checked={d.isActive} onCheckedChange={() => toggleDomain(d.id, d.isActive)} />
                     <button onClick={() => deleteDomain(d.id, d.domain)} className="p-1 text-zinc-400 hover:text-red-500">
