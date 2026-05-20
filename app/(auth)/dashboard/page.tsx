@@ -66,10 +66,18 @@ export default function DashboardPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [canFullEdit, setCanFullEdit] = useState(false);
+  const [defaultDomain, setDefaultDomain] = useState<string | null>(null);
+  const [defaultDomainHttps, setDefaultDomainHttps] = useState(true);
 
   const { toast } = useToast();
-  const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
-  const fullUrl = (url: ShortUrl) => url.domain ? `${url.domainHttps === false ? "http" : "https"}://${url.domain}` : baseUrl;
+  const fullUrl = (url: ShortUrl) => {
+    const domain = url.domain || defaultDomain;
+    if (domain) {
+      const https = url.domain ? url.domainHttps : defaultDomainHttps;
+      return `${https === false ? "http" : "https"}://${domain}`;
+    }
+    return typeof window !== "undefined" ? window.location.origin : "";
+  };
 
   const buildQuery = useCallback(() => {
     const p = new URLSearchParams();
@@ -89,7 +97,10 @@ export default function DashboardPage() {
     try {
       const r = await fetch(`/api/urls?${buildQuery()}&page=${currentPage}&pageSize=20`);
       const d = await r.json();
-      if (d.ok) { setUrls(d.data.items); setTotalPages(d.data.totalPages); setTotalItems(d.data.total); setPage(d.data.page); }
+      if (d.ok) { setUrls(d.data.items); setTotalPages(d.data.totalPages); setTotalItems(d.data.total); setPage(d.data.page);
+        if (d.data.defaultDomain !== undefined) setDefaultDomain(d.data.defaultDomain);
+        if (d.data.defaultDomainHttps !== undefined) setDefaultDomainHttps(d.data.defaultDomainHttps);
+      }
     }
     catch { toast("获取链接列表失败", "error"); } finally { setLoading(false); }
   }, [buildQuery, page, toast]);
@@ -473,7 +484,7 @@ export default function DashboardPage() {
         <CreateUrlForm onSuccess={url => {
           setUrls(p => [{ ...url, visitCount: 0, maxVisits: null, isActive: true, createdAt: url.createdAt || new Date().toISOString() } as ShortUrl, ...p]);
           setShowCreate(false);
-        }} onCancel={() => setShowCreate(false)} />
+        }} onCancel={() => setShowCreate(false)} defaultDomain={defaultDomain} defaultDomainHttps={defaultDomainHttps} />
       </Dialog>
 
       {/* 分页 */}

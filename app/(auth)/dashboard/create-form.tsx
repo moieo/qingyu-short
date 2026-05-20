@@ -37,6 +37,8 @@ interface UserPerms {
 interface Props {
   onSuccess: (url: ShortUrlData) => void;
   onCancel: () => void;
+  defaultDomain?: string | null;
+  defaultDomainHttps?: boolean;
 }
 
 const expirationOptions = [
@@ -50,7 +52,7 @@ const expirationOptions = [
   { value: "permanent", label: "永久" },
 ];
 
-export function CreateUrlForm({ onSuccess, onCancel }: Props) {
+export function CreateUrlForm({ onSuccess, onCancel, defaultDomain, defaultDomainHttps }: Props) {
   const [perms, setPerms] = useState<UserPerms | null>(null);
   const [domains, setDomains] = useState<{ domain: string; enableHttps: boolean }[]>([]);
   const [domainEnabled, setDomainEnabled] = useState(false);
@@ -156,7 +158,8 @@ export function CreateUrlForm({ onSuccess, onCancel }: Props) {
   if (createdData?.plainPassword) {
     const selDomain = domains.find(d => d.domain === selectedDomain);
     const protocol = selDomain?.enableHttps === false ? "http" : "https";
-    const baseUrl = domainEnabled && selectedDomain ? `${protocol}://${selectedDomain}` : typeof window !== "undefined" ? window.location.origin : "";
+    const useDomain = domainEnabled && selectedDomain ? `${protocol}://${selectedDomain}` : defaultDomain ? `${defaultDomainHttps === false ? "http" : "https"}://${defaultDomain}` : null;
+    const baseUrl = useDomain ?? (typeof window !== "undefined" ? window.location.origin : "");
     const shortUrl = `${baseUrl}/${createdData.shortCode}`;
     const isNumeric = /^\d{6}$/.test(createdData.plainPassword);
 

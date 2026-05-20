@@ -5,6 +5,7 @@ import { Settings, Trash2, Globe, Plus, X, ShieldCheck, Lock } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
 import { Dialog } from "@/components/ui/dialog";
@@ -142,112 +143,144 @@ export default function AdminSettingsPage() {
   if (loading) return <div className="flex items-center justify-center py-16"><p className="text-zinc-400">加载中...</p></div>;
 
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="space-y-6">
       <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">系统设置</h1>
 
-      {/* 多域名 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Globe size={18} />多域名支持</CardTitle>
-          <CardDescription>开启后用户创建短链接时需从管理员指定的域名中选择</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">启用多域名</p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {settings.multi_domain_enabled === "true" ? "开启：用户只能从下方列表中选择域名" : "关闭：使用任意域名访问"}
-              </p>
-            </div>
-            <Switch checked={settings.multi_domain_enabled === "true"} onCheckedChange={() => toggleSetting("multi_domain_enabled")} disabled={saving} />
-          </div>
-
-          <div className="border-t border-zinc-200 pt-4 dark:border-zinc-700">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="flex flex-1 items-center gap-2">
-                <Input value={newDomain} onChange={e => setNewDomain(e.target.value)}
-                  placeholder="example.com" className="flex-1"
-                  onKeyDown={e => e.key === "Enter" && addDomain()} />
-                <label className="flex shrink-0 cursor-pointer items-center gap-1 text-xs text-zinc-500">
-                  <input type="checkbox" checked={newDomainHttps} onChange={e => setNewDomainHttps(e.target.checked)} className="h-3.5 w-3.5 rounded" />
-                  HTTPS
-                </label>
-              </div>
-              <Button size="sm" onClick={addDomain} disabled={adding}>
-                <Plus size={14} />添加
-              </Button>
-            </div>
-            {domains.length === 0 ? (
-              <p className="text-sm text-zinc-400">暂未添加域名</p>
-            ) : (
-              <div className="space-y-2">
-                {domains.map(d => (
-                  <div key={d.id} className="flex items-center gap-2 rounded-md border border-zinc-200 px-3 py-2 dark:border-zinc-700">
-                    <Globe size={14} className="shrink-0 text-zinc-400" />
-                    <span className="flex-1 text-sm text-zinc-900 dark:text-zinc-100">{d.domain}</span>
-                    <div className="flex items-center gap-1 text-xs text-zinc-400">
-                      <Lock size={11} />
-                      <span className="w-8">{d.enableHttps ? "HTTPS" : "HTTP"}</span>
-                      <Switch checked={d.enableHttps} onCheckedChange={() => toggleDomainHttps(d.id, d.enableHttps)} />
-                    </div>
-                    <Switch checked={d.isActive} onCheckedChange={() => toggleDomain(d.id, d.isActive)} />
-                    <button onClick={() => deleteDomain(d.id, d.domain)} className="p-1 text-zinc-400 hover:text-red-500">
-                      <X size={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* 网络安全日志 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} />网络安全日志</CardTitle>
-          <CardDescription>记录所有请求的安全审计日志，符合 ISO 27001 管理框架</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">启用安全日志</p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                记录请求方法、路径、来源 IP、用户代理等信息，按天分文件存储
-              </p>
+        {/* 多域名 */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Globe size={18} />多域名支持</CardTitle>
+            <CardDescription>开启后用户创建短链接时需从管理员指定的域名中选择</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">启用多域名</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  {settings.multi_domain_enabled === "true" ? "开启：用户只能从下方列表中选择域名" : "关闭：使用任意域名访问"}
+                </p>
+              </div>
+              <Switch checked={settings.multi_domain_enabled === "true"} onCheckedChange={() => toggleSetting("multi_domain_enabled")} disabled={saving} />
             </div>
-            <Switch checked={settings.security_log_enabled === "true"} onCheckedChange={() => toggleSetting("security_log_enabled")} disabled={saving} />
-          </div>
-        </CardContent>
-      </Card>
 
-      {/* 自动清理 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Settings size={18} />自动清理</CardTitle>
-          <CardDescription>定期清理已过期的短链接</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">启用自动清理</p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">通过 /api/cleanup 调用</p>
+            <div className="border-t border-zinc-200 pt-4 dark:border-zinc-700">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="flex flex-1 items-center gap-2">
+                  <Input value={newDomain} onChange={e => setNewDomain(e.target.value)}
+                    placeholder="example.com" className="flex-1"
+                    onKeyDown={e => e.key === "Enter" && addDomain()} />
+                  <label className="flex shrink-0 cursor-pointer items-center gap-1 text-xs text-zinc-500">
+                    <input type="checkbox" checked={newDomainHttps} onChange={e => setNewDomainHttps(e.target.checked)} className="h-3.5 w-3.5 rounded" />
+                    HTTPS
+                  </label>
+                </div>
+                <Button size="sm" onClick={addDomain} disabled={adding}>
+                  <Plus size={14} />添加
+                </Button>
+              </div>
+              {domains.length === 0 ? (
+                <p className="text-sm text-zinc-400">暂未添加域名</p>
+              ) : (
+                <div className="space-y-2">
+                  {domains.map(d => (
+                    <div key={d.id} className="flex items-center gap-2 rounded-md border border-zinc-200 px-3 py-2 dark:border-zinc-700">
+                      <Globe size={14} className="shrink-0 text-zinc-400" />
+                      <span className="flex-1 text-sm text-zinc-900 dark:text-zinc-100">{d.domain}</span>
+                      <div className="flex items-center gap-2 text-xs text-zinc-400">
+                        <Lock size={11} />
+                        <span className="w-8 mr-1">{d.enableHttps ? "HTTPS" : "HTTP"}</span>
+                        <Switch checked={d.enableHttps} onCheckedChange={() => toggleDomainHttps(d.id, d.enableHttps)} />
+                      </div>
+                      <Switch checked={d.isActive} onCheckedChange={() => toggleDomain(d.id, d.isActive)} />
+                      <button onClick={() => deleteDomain(d.id, d.domain)} className="p-1 text-zinc-400 hover:text-red-500">
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            <Switch checked={settings.auto_cleanup_enabled === "true"} onCheckedChange={() => toggleSetting("auto_cleanup_enabled")} disabled={saving} />
-          </div>
-          <div className="border-t border-zinc-200 pt-4 dark:border-zinc-700">
-            <Button variant="outline" size="sm" onClick={runCleanup}><Trash2 size={14} />立即清理</Button>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+
+        {/* 默认域名 */}
+        <Card className={settings.multi_domain_enabled !== "true" ? "opacity-50" : ""}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Globe size={18} />默认域名</CardTitle>
+            <CardDescription>未指定自定义域名的短链接将使用此域名</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div>
+              <p className="mb-1 text-sm font-medium text-zinc-700 dark:text-zinc-300">域名</p>
+              <Select
+                value={settings.default_domain && settings.default_domain !== "" ? settings.default_domain : "__none__"}
+                onValueChange={val => {
+                  const domain = val === "__none__" ? "" : val;
+                  const matched = domains.find(d => d.domain === domain);
+                  const https = matched ? matched.enableHttps : true;
+                  setSaving(true);
+                  fetch("/api/admin/settings", {
+                    method: "PATCH", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ default_domain: domain, default_domain_https: String(https) }),
+                  }).then(r => r.json()).then(d => { if (d.ok) { setSettings(p => ({ ...p, default_domain: domain, default_domain_https: String(https) })); } }).finally(() => setSaving(false));
+                }}
+                placeholder="不设置"
+                options={[
+                  { value: "__none__", label: "无" },
+                  ...domains.map(d => ({ value: d.domain, label: d.domain })),
+                ]}
+                disabled={settings.multi_domain_enabled !== "true" || saving}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 网络安全日志 */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} />网络安全日志</CardTitle>
+            <CardDescription>记录所有请求的安全审计日志，符合 ISO 27001 管理框架</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">启用安全日志</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  记录请求方法、路径、来源 IP、用户代理等信息，按天分文件存储
+                </p>
+              </div>
+              <Switch checked={settings.security_log_enabled === "true"} onCheckedChange={() => toggleSetting("security_log_enabled")} disabled={saving} />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 自动清理 */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Settings size={18} />自动清理</CardTitle>
+            <CardDescription>定期清理已过期的短链接</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">启用自动清理</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">通过 /api/cleanup 调用</p>
+              </div>
+              <Switch checked={settings.auto_cleanup_enabled === "true"} onCheckedChange={() => toggleSetting("auto_cleanup_enabled")} disabled={saving} />
+            </div>
+            <div className="border-t border-zinc-200 pt-4 dark:border-zinc-700">
+              <Button variant="outline" size="sm" onClick={runCleanup}><Trash2 size={14} />立即清理</Button>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <Dialog open={!!deleteTarget} onOpenChange={open => { if (!open) { setDeleteTarget(null); setDeleteConfirmText(""); }}} title="删除域名" description={`确定要删除域名 ${deleteTarget?.domain ?? ""} 吗？`}>
         <div className="space-y-4 py-2">
           <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
             <p>该域名下共有 <strong>{deleteTarget?.totalLinks ?? 0}</strong> 个短链接，其中 <strong>{deleteTarget?.permanentLinks ?? 0}</strong> 个为永久链接。</p>
-            <p className="mt-1">删除域名后，这些链接将无法访问。</p>
+            <p className="mt-1">删除域名后，其下所有链接也将被删除。</p>
           </div>
           <div>
             <p className="mb-1 text-sm text-zinc-600 dark:text-zinc-400">请输入 <strong>确认删除</strong> 以继续：</p>

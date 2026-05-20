@@ -44,6 +44,7 @@ export async function DELETE(
     return success({ totalLinks, permanentLinks, requiresConfirm: true });
   }
 
+  await prisma.shortUrl.deleteMany({ where: { domainId: id } });
   await prisma.domain.delete({ where: { id } });
   return success({ message: "已删除" });
 }

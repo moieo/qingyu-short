@@ -135,7 +135,14 @@ export async function GET(req: Request) {
     domainId: undefined,
   }));
 
-  return success({ items, total, page, pageSize, totalPages: Math.ceil(total / pageSize) });
+  const defaultDomainSetting = await prisma.systemSetting.findUnique({ where: { key: "default_domain" } });
+  const defaultDomainHttpsSetting = await prisma.systemSetting.findUnique({ where: { key: "default_domain_https" } });
+
+  return success({
+    items, total, page, pageSize, totalPages: Math.ceil(total / pageSize),
+    defaultDomain: defaultDomainSetting?.value ?? null,
+    defaultDomainHttps: defaultDomainHttpsSetting?.value !== "false",
+  });
 }
 
 /** 创建短链接 */
