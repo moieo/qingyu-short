@@ -25,13 +25,6 @@
 
 登录后进入 **账户设置 → API Key**，点击"生成 API Key"。
 
-也可以在登录状态下通过 API 生成：
-
-```bash
-curl -X POST https://your-domain.com/api/auth/api-key \
-  -H "Cookie: session=<your-session-cookie>"
-```
-
 响应：
 
 ```json
@@ -45,10 +38,7 @@ curl -X POST https://your-domain.com/api/auth/api-key \
 
 ### 删除 API Key
 
-```bash
-curl -X DELETE https://your-domain.com/api/auth/api-key \
-  -H "Cookie: session=<your-session-cookie>"
-```
+在账户设置页面点击"删除"即可移除 API Key。
 
 ---
 
