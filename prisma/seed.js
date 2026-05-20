@@ -51,7 +51,7 @@ async function main() {
   await prisma.systemSetting.upsert({
     where: { key: "copy_template" },
     update: {},
-    create: { key: "copy_template", value: "return `\n我向你分享了一个链接：${obj.url}\n${obj.password ? '密码：' + obj.password : ''}\n`" },
+    create: { key: "copy_template", value: "return `链接：${obj.url}${obj.password ? `\\n密码：${obj.password}` : ''}`;" },
   });
 
 main()

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Settings, Trash2, Globe, Plus, X, ShieldCheck, Lock, FileCode, CheckCircle } from "lucide-react";
+import { Settings, Trash2, Globe, Plus, X, ShieldCheck, Lock, FileCode, CheckCircle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -29,7 +29,8 @@ export default function AdminSettingsPage() {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; domain: string; totalLinks: number; permanentLinks: number } | null>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const [copyTemplateCode, setCopyTemplateCode] = useState("return `\n我向你分享了一个链接：${obj.url}\n${obj.password ? '密码：' + obj.password : ''}\n`");
+  const DEFAULT_TEMPLATE = "return `链接：${obj.url}${obj.password ? `\\n密码：${obj.password}` : ''}`;";
+  const [copyTemplateCode, setCopyTemplateCode] = useState(DEFAULT_TEMPLATE);
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [templateError, setTemplateError] = useState<string | null>(null);
   const { toast } = useToast();
@@ -154,6 +155,21 @@ export default function AdminSettingsPage() {
       const d = await r.json();
       if (d.ok) { setSettings(p => ({ ...p, copy_template: copyTemplateCode })); toast("模板已保存", "success"); }
       else toast(d.error || "保存失败", "error");
+    } catch { toast("网络错误", "error"); }
+    finally { setSavingTemplate(false); }
+  };
+
+  const resetTemplate = async () => {
+    setCopyTemplateCode(DEFAULT_TEMPLATE);
+    setSavingTemplate(true);
+    try {
+      const r = await fetch("/api/admin/settings", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ copy_template: DEFAULT_TEMPLATE }),
+      });
+      const d = await r.json();
+      if (d.ok) { setSettings(p => ({ ...p, copy_template: DEFAULT_TEMPLATE })); toast("已重置为默认模板", "success"); }
+      else toast(d.error || "重置失败", "error");
     } catch { toast("网络错误", "error"); }
     finally { setSavingTemplate(false); }
   };
@@ -311,7 +327,9 @@ export default function AdminSettingsPage() {
           </p>
           <CodeEditor value={copyTemplateCode} onChange={setCopyTemplateCode} onError={setTemplateError} />
           <div className="flex items-center justify-between">
-            <p className="text-xs text-zinc-400">默认模板: <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">{'return `\\n我向你分享了一个链接：${obj.url}\\n${obj.password ? \'密码：\' + obj.password : \'\'}\\n`'}</code></p>
+            <Button variant="outline" size="sm" onClick={resetTemplate} disabled={savingTemplate}>
+              <RotateCcw size={14} />重置
+            </Button>
             <Button size="sm" onClick={saveTemplate} disabled={savingTemplate || !!templateError}>
               <CheckCircle size={14} />{savingTemplate ? "保存中..." : "保存模板"}
             </Button>
