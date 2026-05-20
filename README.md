@@ -1,4 +1,20 @@
-# ShortURL - 企业级短链接服务
+# ShortURL — 企业级短链接服务
+
+<p>
+  <img src="https://img.shields.io/badge/Next.js-16.2-black?logo=next.js&style=flat" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/React-19.2-61DAFB?logo=react&style=flat" alt="React 19" />
+  <img src="https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&style=flat" alt="Prisma 6" />
+  <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&style=flat" alt="PostgreSQL 18" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&style=flat" alt="Tailwind CSS 4" />
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&style=flat" alt="TypeScript 5" />
+  <img src="https://img.shields.io/badge/Bun-运行时-000?logo=bun&style=flat" alt="Bun" />
+  <img src="https://img.shields.io/badge/license-MIT-green?style=flat" alt="MIT License" />
+</p>
+
+<p>
+  <strong>简体中文</strong> ·
+  <a href="./API_ACCESS.md">API 文档</a>
+</p>
 
 基于 Next.js 16 + Prisma + PostgreSQL + Radix-UI 的全栈短链接管理平台。
 
