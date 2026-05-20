@@ -111,7 +111,7 @@ export function CodeEditor({ value, onChange, onError, disabled, minRows = 10 }:
               spellCheck={false}
               disabled={disabled}
               rows={lineCount}
-              style={{ color: "transparent" }}
+              style={{ color: "transparent", minHeight: `${lineCount * 24 + 8}px` }}
             />
           </div>
         </div>
