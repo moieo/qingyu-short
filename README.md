@@ -18,6 +18,8 @@
 
 基于 Next.js 16 + Prisma + PostgreSQL + Radix-UI 的全栈短链接管理平台。
 
+部署文档请查阅 [DEPLOY.md](./DEPLOY.md)，支持 Docker（PostgreSQL/SQLite）和 Standalone 方式。
+
 ## 技术栈
 
 | 层 | 技术 |
@@ -142,6 +144,7 @@ short-url/
 │   └── migrations/           # 数据库迁移
 ├── proxy.ts                  # 路由保护 + 安全审计日志
 ├── API_ACCESS.md             # API Key 接入文档
+├── DEPLOY.md                 # 部署文档（Docker / Standalone）
 └── package.json
 ```
 
