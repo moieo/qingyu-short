@@ -14,18 +14,20 @@ model User {
   password           String
   role               String    @default("USER")
   apiKey             String?   @unique
-  canCreatePermanent Boolean  @default(false)
-  canCustomCode      Boolean  @default(false)
-  canSetMaxVisits    Boolean  @default(false)
+  canCreatePermanent Boolean   @default(false)
+  canCustomCode      Boolean   @default(false)
+  canSetMaxVisits    Boolean   @default(false)
   maxVisitsLimit     Int?
-  canSetExpiration   Boolean  @default(true)
+  canSetExpiration   Boolean   @default(true)
   maxExpirationDays  Int?
-  canSetPassword     Boolean  @default(true)
-  canSetNumericPwd   Boolean  @default(true)
-  canSetTextPwd      Boolean  @default(true)
+  canSetPassword     Boolean   @default(true)
+  canSetNumericPwd   Boolean   @default(true)
+  canSetTextPwd      Boolean   @default(true)
+  canFullEdit        Boolean   @default(false)
+  allowedDomains     String?
   deletedAt          DateTime?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
   shortUrls          ShortUrl[]
   sessions           Session[]
 }
@@ -33,7 +35,8 @@ model User {
 model ShortUrl {
   id            String   @id @default(uuid())
   shortCode     String
-  domain        String?
+  domainId      String?
+  domain        Domain?  @relation(fields: [domainId], references: [id])
   originalUrl   String
   password      String?
   name          String   @default("")
@@ -50,7 +53,7 @@ model ShortUrl {
   updatedAt     DateTime @updatedAt
   visits        Visit[]
 
-  @@unique([domain, shortCode])
+  @@unique([domainId, shortCode])
   @@index([expiresAt])
   @@index([userId])
 }
@@ -82,14 +85,20 @@ model Session {
 }
 
 model Domain {
-  id        String   @id @default(uuid())
-  domain    String   @unique
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
+  id          String     @id @default(uuid())
+  domain      String     @unique
+  isActive    Boolean    @default(true)
+  enableHttps Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  shortUrls   ShortUrl[]
+
+  @@map("domains")
 }
 
 model SystemSetting {
   id    String @id @default(uuid())
   key   String @unique
   value String
+
+  @@map("system_settings")
 }
