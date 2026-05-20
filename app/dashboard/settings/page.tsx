@@ -229,7 +229,7 @@ export default function SettingsPage() {
                           </p>
                           <p className="truncate text-xs text-zinc-500">
                             <Globe size={10} className="inline mr-0.5" />
-                            {s.location || s.ipAddress || "未知"}
+                            {s.location === "内网" ? `${s.ipAddress || "内网"}` : (s.location || s.ipAddress || "未知")}
                             <span className="ml-2">{new Date(s.lastUsedAt).toLocaleString("zh-CN")}</span>
                           </p>
                         </div>
