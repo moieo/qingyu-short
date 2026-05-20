@@ -1,5 +1,6 @@
 # ========== Build Stage ==========
-FROM node:24-alpine AS builder
+# 使用完整版 node:24（含 Python/gcc，用于编译原生模块）
+FROM node:24 AS builder
 
 WORKDIR /app
 
@@ -19,12 +20,17 @@ RUN mkdir -p /out && \
   cp -r prisma /out/ && \
   cp -r database /out/ && \
   cp package-lock.json /out/ && \
+  # 预编译的原生模块（ts-ip2region2 的 .node 文件）
+  mkdir -p /out/node_modules/ts-ip2region2/build/Release && \
+  cp node_modules/ts-ip2region2/build/Release/ip2region.node /out/node_modules/ts-ip2region2/build/Release/ && \
+  cp -r node_modules/ts-ip2region2/dist /out/node_modules/ts-ip2region2/dist && \
+  cp node_modules/ts-ip2region2/package.json /out/node_modules/ts-ip2region2/ && \
   # standalone 输出缺少 .next/static/，需手动复制
   mkdir -p /out/.next && cp -r .next/static /out/.next/static && \
-  # 删除所有源代码文件，只保留运行时必需文件
+  # 删除所有源代码文件
   find /out -name "*.ts" -o -name "*.tsx" | xargs rm -f 2>/dev/null; \
   find /out -name "*.map" | xargs rm -f 2>/dev/null; \
-  echo "=== /out/prisma/ ===" && ls -la /out/prisma/
+  echo "=== /out/ ===" && ls -la /out/
 
 # ========== Production Stage ==========
 FROM node:24-alpine
@@ -33,7 +39,7 @@ WORKDIR /app
 
 RUN apk add --no-cache openssl ca-certificates tzdata
 
-# 只复制构建产物（不含任何源代码）
+# 构建产物
 COPY --from=builder /out ./
 
 # 入口脚本

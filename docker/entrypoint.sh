@@ -26,7 +26,7 @@ ln -sf schema.active.prisma prisma/schema.prisma
 
 # ========== 安装生产依赖 ==========
 echo "[entrypoint] 安装生产依赖 (npm ci --production)..."
-npm ci --production 2>/dev/null || npm install --production
+npm ci --production --ignore-scripts 2>/dev/null || npm install --production --ignore-scripts
 
 # ========== 数据库初始化 ==========
 echo "[entrypoint] 生成 Prisma Client..."
