@@ -25,8 +25,8 @@ mkdir -p prisma
 ln -sf schema.active.prisma prisma/schema.prisma
 
 # ========== 安装生产依赖 ==========
-echo "[entrypoint] 安装生产依赖 (npm ci --production)..."
-npm ci --production --ignore-scripts 2>/dev/null || npm install --production --ignore-scripts
+echo "[entrypoint] 安装生产依赖 (yarn install --production)..."
+yarn install --production --ignore-scripts 2>/dev/null || yarn install --production
 
 # 恢复预编译的 ts-ip2region2 原生模块（npm ci --ignore-scripts 不会编译 .node 文件）
 if [ -f "/app/ip2region.node" ]; then
