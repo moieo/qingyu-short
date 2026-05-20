@@ -81,9 +81,20 @@ function getClientIp(request: NextRequest): string {
   );
 }
 
+function getRealHost(request: NextRequest): string {
+  return (
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("x-original-host") ||
+    request.headers.get("x-real-host") ||
+    request.headers.get("x-host") ||
+    request.headers.get("host") ||
+    "unknown"
+  );
+}
+
 function getPublicUrl(request: NextRequest): string {
   const proto = request.headers.get("x-forwarded-proto") || "https";
-  const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "unknown";
+  const host = getRealHost(request);
   return `${proto}://${host}${request.nextUrl.pathname}${request.nextUrl.search}`;
 }
 
@@ -132,7 +143,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
           user_agent: {
             original: request.headers.get("user-agent") || undefined,
           },
-          server: { domain: request.headers.get("x-forwarded-host") || request.headers.get("host") || "unknown" },
+          server: { domain: getRealHost(request) },
           observer: { product: "ShortURL", version: "0.1.0" },
           log: { level: "info", logger: "security" },
         });
