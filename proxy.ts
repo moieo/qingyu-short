@@ -81,6 +81,12 @@ function getClientIp(request: NextRequest): string {
   );
 }
 
+function getPublicUrl(request: NextRequest): string {
+  const proto = request.headers.get("x-forwarded-proto") || "https";
+  const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "unknown";
+  return `${proto}://${host}${request.nextUrl.pathname}${request.nextUrl.search}`;
+}
+
 function classifyAction(pathname: string): "access" | "api" | "login" | "logout" {
   if (pathname.startsWith("/api/auth/login")) return "login";
   if (pathname.startsWith("/api/auth/logout")) return "logout";
@@ -116,7 +122,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
               referer: request.headers.get("referer") || undefined,
             },
           },
-          url: { full: request.url, path: pathname },
+          url: { full: getPublicUrl(request), path: pathname },
           user: userPayload
             ? {
                 id: userPayload.userId,
@@ -126,7 +132,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
           user_agent: {
             original: request.headers.get("user-agent") || undefined,
           },
-          server: { domain: request.headers.get("host") || "unknown" },
+          server: { domain: request.headers.get("x-forwarded-host") || request.headers.get("host") || "unknown" },
           observer: { product: "ShortURL", version: "0.1.0" },
           log: { level: "info", logger: "security" },
         });
