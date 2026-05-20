@@ -28,6 +28,14 @@ ln -sf schema.active.prisma prisma/schema.prisma
 echo "[entrypoint] 安装生产依赖 (npm ci --production)..."
 npm ci --production --ignore-scripts 2>/dev/null || npm install --production --ignore-scripts
 
+# 恢复预编译的 ts-ip2region2 原生模块（npm ci --ignore-scripts 不会编译 .node 文件）
+if [ -f "/app/ip2region.node" ]; then
+  mkdir -p /app/node_modules/ts-ip2region2/build/Release && \
+  cp /app/ip2region.node /app/node_modules/ts-ip2region2/build/Release/ && \
+  cp -r /app/ts-ip2region2-dist /app/node_modules/ts-ip2region2/dist 2>/dev/null
+  echo "[entrypoint] 已恢复预编译的 ts-ip2region2 模块"
+fi
+
 # ========== 数据库初始化 ==========
 echo "[entrypoint] 生成 Prisma Client..."
 npx prisma generate

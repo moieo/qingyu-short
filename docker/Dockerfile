@@ -25,6 +25,9 @@ RUN mkdir -p /out && \
   cp node_modules/ts-ip2region2/build/Release/ip2region.node /out/node_modules/ts-ip2region2/build/Release/ && \
   cp -r node_modules/ts-ip2region2/dist /out/node_modules/ts-ip2region2/dist && \
   cp node_modules/ts-ip2region2/package.json /out/node_modules/ts-ip2region2/ && \
+  # 同时复制一份到独立位置，供 entrypoint 在 npm ci 后恢复
+  cp node_modules/ts-ip2region2/build/Release/ip2region.node /out/ip2region.node && \
+  cp -r node_modules/ts-ip2region2/dist /out/ts-ip2region2-dist && \
   # standalone 输出缺少 .next/static/，需手动复制
   mkdir -p /out/.next && cp -r .next/static /out/.next/static && \
   # 删除所有源代码文件
