@@ -14,6 +14,8 @@ model User {
   password           String
   role               String    @default("USER")
   apiKey             String?   @unique
+  apiKeyHash         String?   @unique
+  apiKeyEncrypted    String?
   canCreatePermanent Boolean   @default(false)
   canCustomCode      Boolean   @default(false)
   canSetMaxVisits    Boolean   @default(false)
