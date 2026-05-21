@@ -38,7 +38,26 @@ export function CodeEditor({ value, onChange, onError, disabled, minRows = 10 }:
 
   const highlighted = Prism.highlight(value || " ", Prism.languages.javascript, "javascript");
 
+  const DANGEROUS_PATTERNS = [
+    /\bdocument\b/, /\bwindow\b/, /\bglobalThis\b/, /\bfetch\s*\(/,
+    /\bXMLHttpRequest\b/, /\blocalStorage\b/, /\bsessionStorage\b/,
+    /\bindexedDB\b/, /\bWorker\b/, /\bimportScripts\b/,
+    /\beval\s*\(/, /\bFunction\s*\(/, /\bsetTimeout\b/, /\bsetInterval\b/,
+    /\blocation\b/, /\bopen\s*\(/, /\bnavigator\b/,
+    /\bdocument\.cookie\b/, /\bnew\s+Function\b/,
+    /\brequire\b/, /\bimport\b/,
+  ];
+
   const validate = useCallback((code: string) => {
+    // DANGEROUS_PATTERNS is defined outside useCallback and is stable
+    for (const pattern of DANGEROUS_PATTERNS) {
+      if (pattern.test(code)) {
+        const msg = `禁止使用危险 API: ${pattern.source}`;
+        setError(msg);
+        onError?.(msg);
+        return;
+      }
+    }
     try {
       new Function("obj", code);
       setError(null);
@@ -48,6 +67,7 @@ export function CodeEditor({ value, onChange, onError, disabled, minRows = 10 }:
       setError(msg);
       onError?.(msg);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onError]);
 
   const handleChange = (val: string) => {

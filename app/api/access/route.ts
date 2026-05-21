@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword, generateNumericPassword } from "@/lib/password";
 import { generateShortCode } from "@/lib/shortcode";
 import { success, error } from "@/lib/api-utils";
+import { hashApiKey } from "@/lib/api-key";
 
 /**
  * API Key 接入接口
@@ -14,8 +15,11 @@ export async function POST(req: Request) {
     return error("缺少 API Key", 401);
 
   const apiKey = authHeader.slice(7);
-  const user = await prisma.user.findUnique({ where: { apiKey } });
-  if (!user) return error("无效的 API Key", 401);
+  const apiKeyHash = hashApiKey(apiKey);
+  let user = await prisma.user.findUnique({ where: { apiKeyHash } });
+  // 兼容旧版明文 Key（未迁移的老 Key）
+  if (!user) user = await prisma.user.findUnique({ where: { apiKey } });
+  if (!user || user.deletedAt) return error("无效的 API Key", 401);
 
   try {
     const { originalUrl, name, note, domain, customCode, maxVisits, expiration, passwordType, customPassword } = await req.json();

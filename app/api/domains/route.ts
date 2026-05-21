@@ -16,9 +16,14 @@ export async function GET() {
     where: { id: session.userId },
     select: { allowedDomains: true },
   });
-  const allowedSet = user?.allowedDomains
-    ? new Set(JSON.parse(user.allowedDomains) as string[])
-    : null;
+  let allowedSet: Set<string> | null = null;
+  if (user?.allowedDomains) {
+    try {
+      allowedSet = new Set(JSON.parse(user.allowedDomains) as string[]);
+    } catch {
+      allowedSet = null;
+    }
+  }
 
   const where: Record<string, unknown> = { isActive: true };
   if (allowedSet && enabled) {

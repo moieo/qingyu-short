@@ -69,8 +69,10 @@ export async function GET(
     location: ip2location(v.ipAddress || ""),
   }));
 
+  const urlWithoutPwd = { ...url };
+  delete (urlWithoutPwd as Record<string, unknown>).plainPassword;
   return success({
-    ...url,
+    ...urlWithoutPwd,
     domain: url.domain?.domain ?? null,
     domainHttps: url.domain?.enableHttps ?? true,
     domainId: undefined,
@@ -96,9 +98,22 @@ export async function PATCH(
 
   const body = await req.json();
   const data: Record<string, unknown> = {};
-  if (body.originalUrl !== undefined) data.originalUrl = body.originalUrl;
-  if (body.name !== undefined) data.name = body.name;
-  if (body.note !== undefined) data.note = body.note;
+  if (body.originalUrl !== undefined) {
+    if (body.originalUrl.length > 2048) return error("URL 长度不能超过 2048 个字符");
+    let parsedUrl;
+    try { parsedUrl = new URL(body.originalUrl); }
+    catch { return error("无效的 URL 格式"); }
+    if (!["http:", "https:"].includes(parsedUrl.protocol)) return error("仅支持 http/https 链接");
+    data.originalUrl = body.originalUrl;
+  }
+  if (body.name !== undefined) {
+    if (body.name.length > 50) return error("名称长度不能超过 50 个字符");
+    data.name = body.name;
+  }
+  if (body.note !== undefined) {
+    if (body.note.length > 50) return error("备注长度不能超过 50 个字符");
+    data.note = body.note;
+  }
   if (body.isActive !== undefined) data.isActive = body.isActive;
 
   // maxVisits: 需要 canSetMaxVisits 或 canFullEdit 权限
@@ -120,7 +135,15 @@ export async function PATCH(
       const user = await prisma.user.findUnique({ where: { id: session.userId } });
       if (!user?.canFullEdit) return error("无权限修改过期时间", 403);
     }
-    data.expiresAt = parseExpiration(body.expiresAt);
+    const newExpiresAt = parseExpiration(body.expiresAt);
+    if (session.role !== "ADMIN") {
+      const user = await prisma.user.findUnique({ where: { id: session.userId } });
+      if (user?.maxExpirationDays && newExpiresAt) {
+        const maxDate = new Date(Date.now() + user.maxExpirationDays * 86400000);
+        if (newExpiresAt.getTime() > maxDate.getTime()) return error("有效期超过允许的最大天数");
+      }
+    }
+    data.expiresAt = newExpiresAt;
   }
 
   const updated = await prisma.shortUrl.update({
@@ -131,8 +154,10 @@ export async function PATCH(
     },
   });
 
+  const updatedWithoutPwd = { ...updated };
+  delete (updatedWithoutPwd as Record<string, unknown>).plainPassword;
   return success({
-    ...updated,
+    ...updatedWithoutPwd,
     domain: updated.domain?.domain ?? null,
     domainHttps: updated.domain?.enableHttps ?? true,
     domainId: undefined,

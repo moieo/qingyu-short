@@ -4,9 +4,10 @@ import { jwtVerify } from "jose";
 import { prisma } from "@/lib/prisma";
 import { writeSecurityLog } from "@/lib/security-logger";
 
-const SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "fallback"
-);
+if (!process.env.JWT_SECRET) {
+  throw new Error("JWT_SECRET 未设置，请在 .env 中配置");
+}
+const SECRET = new TextEncoder().encode(process.env.JWT_SECRET);
 
 const protectedPaths = ["/dashboard", "/admin", "/api/admin"];
 const authPaths = ["/login"];
@@ -76,7 +77,8 @@ function getClientIp(request: NextRequest): string {
     request.headers.get("x-real-ip") ||
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     request.headers.get("cf-connecting-ip") ||
-    (request as any).ip ||
+    // @ts-expect-error - ip may exist on NextRequest at runtime
+    request.ip ||
     "unknown"
   );
 }

@@ -2,6 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 import { success, error } from "@/lib/api-utils";
 import { getClientIp } from "@/lib/ip";
+import { rateLimit } from "@/lib/rate-limit";
+
+const limiter = rateLimit({ windowMs: 60000, max: 10 });
 
 /** 验证密码并返回真实 URL（记录访问） */
 export async function POST(
@@ -10,6 +13,16 @@ export async function POST(
 ) {
   const { code } = await params;
   const { password, domain } = await req.json();
+
+  // 频率限制：每个 code 每分钟最多 10 次尝试
+  const ip = getClientIp(req);
+  const limitKey = `verify:${code}:${ip}`;
+  if (!limiter.check(limitKey)) return error("请求过于频繁，请稍后再试", 429);
+
+  // 验证 domain 与请求的 Host 头一致
+  const host = req.headers.get("host") || "";
+  const requestHost = host.replace(/:\d+$/, "");
+  if (domain && domain !== requestHost) return error("域名不匹配", 403);
 
   // 按 (domain, shortCode) 查找
   let domainId: string | null = null;
@@ -39,10 +52,9 @@ export async function POST(
   }
 
   // 记录访问
-  const ip = getClientIp(req);
   const ua = req.headers.get("user-agent") || "";
 
-  await Promise.all([
+  await prisma.$transaction([
     prisma.visit.create({
       data: { shortUrlId: url.id, ipAddress: ip, userAgent: ua },
     }),

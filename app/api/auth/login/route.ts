@@ -3,11 +3,18 @@ import { createSession } from "@/lib/auth";
 import { verifyPassword } from "@/lib/password";
 import { success, error } from "@/lib/api-utils";
 import { getClientIp } from "@/lib/ip";
+import { rateLimit } from "@/lib/rate-limit";
+
+const limiter = rateLimit({ windowMs: 60000, max: 5 });
 
 export async function POST(req: Request) {
   try {
     const { email, password } = await req.json();
     if (!email || !password) return error("邮箱和密码不能为空");
+
+    // 频率限制：每个 IP 每分钟最多 5 次登录尝试
+    const ip = getClientIp(req);
+    if (!limiter.check(`login:${ip}`)) return error("登录尝试过于频繁，请稍后再试", 429);
 
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) return error("邮箱或密码错误", 401);
@@ -22,7 +29,6 @@ export async function POST(req: Request) {
       role: user.role,
     });
 
-    const ip = getClientIp(req);
     const ua = req.headers.get("user-agent") || "";
 
     await prisma.session.create({

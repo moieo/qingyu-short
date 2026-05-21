@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { verifySession } from "@/lib/auth";
 import { hashPassword } from "@/lib/password";
 import { success, error } from "@/lib/api-utils";
+import { decryptApiKey, maskApiKey } from "@/lib/api-key";
 
 /** 更新用户信息 */
 export async function PATCH(
@@ -20,7 +21,6 @@ export async function PATCH(
   const data: Record<string, unknown> = {};
   if (body.name !== undefined) data.name = body.name;
   if (body.password) data.password = await hashPassword(body.password);
-  if (body.apiKey !== undefined) data.apiKey = body.apiKey || null;
   if (body.canCreatePermanent !== undefined) data.canCreatePermanent = body.canCreatePermanent;
   if (body.canCustomCode !== undefined) data.canCustomCode = body.canCustomCode;
   if (body.canSetMaxVisits !== undefined) data.canSetMaxVisits = body.canSetMaxVisits;
@@ -49,7 +49,7 @@ export async function PATCH(
     email: updated.email,
     name: updated.name,
     role: updated.role,
-    apiKey: updated.apiKey,
+    apiKeyMasked: updated.apiKeyEncrypted ? (() => { try { return maskApiKey(decryptApiKey(updated.apiKeyEncrypted!)); } catch { return null; } })() : null,
     canCreatePermanent: updated.canCreatePermanent,
     canCustomCode: updated.canCustomCode,
     canSetMaxVisits: updated.canSetMaxVisits,
@@ -82,11 +82,17 @@ export async function DELETE(
     if (adminCount <= 1) return error("至少保留一个管理员账户", 400);
   }
 
-  // 软删除：标记 deletedAt，停用 API Key
-  await prisma.user.update({
-    where: { id },
-    data: { deletedAt: new Date(), apiKey: null },
-  });
+  // 软删除：标记 deletedAt，停用 API Key，撤销所有活跃会话
+  await Promise.all([
+    prisma.user.update({
+      where: { id },
+      data: { deletedAt: new Date(), apiKey: null, apiKeyHash: null, apiKeyEncrypted: null },
+    }),
+    prisma.session.updateMany({
+      where: { userId: id, isActive: true },
+      data: { isActive: false },
+    }),
+  ]);
 
   return success({ message: "用户已标记删除，30天后自动清理" });
 }

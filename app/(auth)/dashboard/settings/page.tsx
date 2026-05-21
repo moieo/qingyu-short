@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
-  Key, Copy, RefreshCw, Trash2, Check, Lock, Eye, EyeOff,
+  Key, RefreshCw, Trash2, Lock, Eye, EyeOff,
   Smartphone, Monitor, Globe, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -46,11 +46,22 @@ function parseUA(ua: string | null): { browser: string; os: string; device: stri
 }
 
 export default function SettingsPage() {
-  const [apiKey, setApiKey] = useState("");
+  const [apiKeyMasked, setApiKeyMasked] = useState("");
+  const [apiKeyFull, setApiKeyFull] = useState("");
+  const [hasApiKey, setHasApiKey] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [generatedKey, setGeneratedKey] = useState("");
+  const [showGeneratedDialog, setShowGeneratedDialog] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showRegenDialog, setShowRegenDialog] = useState(false);
+  const [regenPassword, setRegenPassword] = useState("");
+  const [regenError, setRegenError] = useState("");
+  const [showRevealDialog, setShowRevealDialog] = useState(false);
+  const [revealPassword, setRevealPassword] = useState("");
+  const [revealError, setRevealError] = useState("");
+  const [revealing, setRevealing] = useState(false);
+  const [revealedFullKey, setRevealedFullKey] = useState("");
   const [currentPwd, setCurrentPwd] = useState("");
   const [newPwd, setNewPwd] = useState("");
   const [confirmPwd, setConfirmPwd] = useState("");
@@ -66,7 +77,11 @@ export default function SettingsPage() {
     try {
       const r = await fetch("/api/auth/me");
       const d = await r.json();
-      if (d.ok) setApiKey(d.data.apiKey || "");
+      if (d.ok) {
+        setHasApiKey(!!d.data.apiKeyMasked);
+        setApiKeyMasked(d.data.apiKeyMasked || "");
+        setApiKeyFull("");
+      }
     } catch { toast("获取信息失败", "error"); }
     finally { setLoading(false); }
   };
@@ -84,13 +99,26 @@ export default function SettingsPage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const generateApiKey = async () => {
+    setRegenError("");
+    if (!regenPassword) { setRegenError("请输入密码"); return; }
     setRegenerating(true);
     try {
-      const r = await fetch("/api/auth/api-key", { method: "POST" });
+      const r = await fetch("/api/auth/api-key", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: regenPassword }),
+      });
       const d = await r.json();
-      if (d.ok) { setApiKey(d.data.apiKey); toast("API Key 已生成", "success"); }
-      else toast(d.error || "生成失败", "error");
-    } catch { toast("网络错误", "error"); }
+      if (d.ok) {
+        setHasApiKey(true);
+        setGeneratedKey(d.data.apiKey);
+        setShowGeneratedDialog(true);
+        setShowRegenDialog(false);
+        setRegenPassword("");
+        toast("API Key 已生成", "success");
+      }
+      else setRegenError(d.error || "生成失败");
+    } catch { setRegenError("网络错误"); }
     finally { setRegenerating(false); }
   };
 
@@ -98,8 +126,25 @@ export default function SettingsPage() {
     try {
       const r = await fetch("/api/auth/api-key", { method: "DELETE" });
       const d = await r.json();
-      if (d.ok) { setApiKey(""); setShowDeleteConfirm(false); toast("API Key 已删除", "success"); }
+      if (d.ok) { setHasApiKey(false); setApiKeyMasked(""); setApiKeyFull(""); setShowDeleteConfirm(false); toast("API Key 已删除", "success"); }
     } catch { toast("删除失败", "error"); }
+  };
+
+  const revealFullKey = async () => {
+    setRevealError("");
+    if (!revealPassword) { setRevealError("请输入密码"); return; }
+    setRevealing(true);
+    try {
+      const r = await fetch("/api/auth/api-key", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: revealPassword }),
+      });
+      const d = await r.json();
+      if (d.ok) { setRevealedFullKey(d.data.apiKey); setRevealPassword(""); }
+      else setRevealError(d.error || "验证失败");
+    } catch { setRevealError("网络错误"); }
+    finally { setRevealing(false); }
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -187,28 +232,24 @@ export default function SettingsPage() {
               <CardDescription>通过 HTTP API 创建短链接</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {apiKey ? (
-                <>
-                  <div className="flex items-center gap-2">
-                    <Input value={apiKey} readOnly className="font-mono text-xs" />
-                    <Button variant="outline" size="icon" onClick={() => { navigator.clipboard.writeText(apiKey); setCopied(true); setTimeout(() => setCopied(false), 2000); toast("已复制", "success"); }}>
-                      {copied ? <Check size={16} /> : <Copy size={16} />}
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" onClick={generateApiKey} disabled={regenerating}>
-                      <RefreshCw size={14} />{regenerating ? "生成中..." : "重新生成"}
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => setShowDeleteConfirm(true)}>
-                      <Trash2 size={14} className="text-red-500" />删除
-                    </Button>
-                  </div>
-                </>
+              {hasApiKey || apiKeyFull ? (
+                <div className="flex items-center gap-2">
+                  <Input value={apiKeyMasked} readOnly className="font-mono text-xs flex-1" />
+                  <Button variant="outline" size="sm" onClick={() => setShowRevealDialog(true)}>
+                    <Eye size={14} />
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setShowRegenDialog(true)}>
+                    <RefreshCw size={14} />
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setShowDeleteConfirm(true)}>
+                    <Trash2 size={14} className="text-red-500" />
+                  </Button>
+                </div>
               ) : (
-                <div className="space-y-3">
-                  <p className="text-sm text-zinc-500">尚未生成 API Key</p>
-                  <Button variant="outline" size="sm" onClick={generateApiKey} disabled={regenerating}>
-                    <RefreshCw size={14} />生成 API Key
+                <div className="flex items-center gap-2">
+                  <Input value="" readOnly className="font-mono text-xs flex-1" placeholder="尚未生成 API Key" />
+                  <Button variant="outline" size="sm" onClick={() => setShowRegenDialog(true)}>
+                    <RefreshCw size={14} />
                   </Button>
                 </div>
               )}
@@ -264,12 +305,68 @@ export default function SettingsPage() {
         </div>
       </div>
 
+      <Dialog open={showGeneratedDialog} onOpenChange={setShowGeneratedDialog}
+        title="API Key 已生成" description="请立即复制并妥善保管，关闭后不再显示完整 Key">
+        <div className="space-y-4">
+          <Input value={generatedKey} readOnly className="font-mono text-xs text-center" />
+          <p className="text-xs text-zinc-400 text-center">关闭对话框后 Key 将隐藏，需验证密码方可查看</p>
+          <div className="flex justify-center gap-2">
+            <Button onClick={() => { navigator.clipboard.writeText(generatedKey); setShowGeneratedDialog(false); setGeneratedKey(""); fetchUser(); toast("已复制", "success"); }}>复制</Button>
+            <Button variant="outline" onClick={() => { setShowGeneratedDialog(false); setGeneratedKey(""); fetchUser(); }}>稍后复制</Button>
+          </div>
+        </div>
+      </Dialog>
+
+      <Dialog open={showRegenDialog} onOpenChange={(open) => {
+        if (!open) { setRegenPassword(""); setRegenError(""); }
+        setShowRegenDialog(open);
+      }}
+        title="重新生成 API Key"
+        description="需要验证您的登录密码。重新生成后旧的 Key 将立即失效，请确保已更新使用此 Key 的集成。">
+        <div className="space-y-4">
+          <Input type="password" value={regenPassword} onChange={e => setRegenPassword(e.target.value)}
+            placeholder="请输入密码" />
+          {regenError && <p className="text-sm text-red-500">{regenError}</p>}
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => { setShowRegenDialog(false); setRegenPassword(""); setRegenError(""); }}>取消</Button>
+            <Button onClick={generateApiKey} disabled={regenerating}>{regenerating ? "生成中..." : "确认"}</Button>
+          </div>
+        </div>
+      </Dialog>
+
       <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}
         title="确认删除 API Key" description="删除后需要使用此 Key 的集成将失效，确定吗？">
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>取消</Button>
           <Button variant="destructive" onClick={deleteApiKey}>删除</Button>
         </div>
+      </Dialog>
+
+      <Dialog open={showRevealDialog} onOpenChange={(open) => {
+        if (!open) { setRevealedFullKey(""); setRevealPassword(""); setRevealError(""); }
+        setShowRevealDialog(open);
+      }}
+        title={revealedFullKey ? "完整 API Key" : "验证身份"}
+        description={revealedFullKey ? "请复制并妥善保管" : "请输入您的登录密码以查看完整的 API Key"}>
+        {revealedFullKey ? (
+          <div className="space-y-4">
+            <Input value={revealedFullKey} readOnly className="font-mono text-xs" />
+            <div className="flex justify-center gap-2">
+              <Button onClick={() => { navigator.clipboard.writeText(revealedFullKey); toast("已复制", "success"); }}>复制</Button>
+              <Button variant="outline" onClick={() => { setShowRevealDialog(false); setRevealedFullKey(""); }}>关闭</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <Input type="password" value={revealPassword} onChange={e => setRevealPassword(e.target.value)}
+              placeholder="请输入密码" />
+            {revealError && <p className="text-sm text-red-500">{revealError}</p>}
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => { setShowRevealDialog(false); setRevealPassword(""); setRevealError(""); }}>取消</Button>
+              <Button onClick={revealFullKey} disabled={revealing}>{revealing ? "验证中..." : "确认"}</Button>
+            </div>
+          </div>
+        )}
       </Dialog>
     </div>
   );

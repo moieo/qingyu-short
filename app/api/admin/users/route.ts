@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { verifySession } from "@/lib/auth";
 import { hashPassword } from "@/lib/password";
 import { success, error } from "@/lib/api-utils";
+import { decryptApiKey, maskApiKey } from "@/lib/api-key";
 
 /** 管理员获取用户列表（管理员在前，按创建时间倒序） */
 export async function GET(req: Request) {
@@ -37,7 +38,7 @@ export async function GET(req: Request) {
         email: true,
         name: true,
         role: true,
-        apiKey: true,
+        apiKeyEncrypted: true,
         canCreatePermanent: true,
         canCustomCode: true,
         canSetMaxVisits: true,
@@ -57,7 +58,16 @@ export async function GET(req: Request) {
     prisma.user.count({ where: where as never }),
   ]);
 
-  return success({ items: users, total, page, pageSize, totalPages: Math.ceil(total / pageSize) });
+  const items = users.map(({ apiKeyEncrypted, ...u }) => {
+    let apiKeyMasked = null;
+    if (apiKeyEncrypted) {
+      try { apiKeyMasked = maskApiKey(decryptApiKey(apiKeyEncrypted)); }
+      catch { /* 解密失败视为无效 */ }
+    }
+    return { ...u, apiKeyMasked };
+  });
+
+  return success({ items, total, page, pageSize, totalPages: Math.ceil(total / pageSize) });
 }
 
 /** 管理员创建用户 */

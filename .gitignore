@@ -47,6 +47,9 @@ yarn-error.log*
 *.db
 *.db-journal
 
+# api key encryption key (auto-generated on first start)
+.api_key_encryption_key
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

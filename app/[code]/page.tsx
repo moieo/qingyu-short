@@ -34,10 +34,12 @@ export default async function ShortCodePage({
       if (fallback.expiresAt && new Date() > fallback.expiresAt) notFound();
       if (fallback.maxVisits && fallback.visitCount >= fallback.maxVisits) notFound();
       const ip = await getServerIp();
-      Promise.all([
-        prisma.visit.create({ data: { shortUrlId: fallback.id, ipAddress: ip, userAgent: "" } }),
-        prisma.shortUrl.update({ where: { id: fallback.id }, data: { visitCount: { increment: 1 } } }),
-      ]).catch(() => {});
+      try {
+        await prisma.$transaction([
+          prisma.visit.create({ data: { shortUrlId: fallback.id, ipAddress: ip, userAgent: "" } }),
+          prisma.shortUrl.update({ where: { id: fallback.id }, data: { visitCount: { increment: 1 } } }),
+        ]);
+      } catch {}
       redirect(fallback.originalUrl);
     }
     notFound();
@@ -56,10 +58,12 @@ export default async function ShortCodePage({
   }
 
   const clientIp = await getServerIp();
-  Promise.all([
-    prisma.visit.create({ data: { shortUrlId: url.id, ipAddress: clientIp, userAgent: "" } }),
-    prisma.shortUrl.update({ where: { id: url.id }, data: { visitCount: { increment: 1 } } }),
-  ]).catch(() => {});
+  try {
+    await prisma.$transaction([
+      prisma.visit.create({ data: { shortUrlId: url.id, ipAddress: clientIp, userAgent: "" } }),
+      prisma.shortUrl.update({ where: { id: url.id }, data: { visitCount: { increment: 1 } } }),
+    ]);
+  } catch {}
 
   redirect(url.originalUrl);
 }

@@ -133,7 +133,6 @@ export default function AdminPage() {
   };
 
   const isDeleted = (u: UserData) => !!u.deletedAt;
-  const deletedUsers = users.filter(u => isDeleted(u));
 
   return (
     <div className="space-y-4">
@@ -258,23 +257,35 @@ export default function AdminPage() {
       )}
 
       {/* 分页 */}
-      <div className="flex items-center justify-center gap-3 flex-wrap">
-        <div className="flex items-center gap-1">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => fetchUsers({ p: page - 1 })}>上一页</Button>
-          <span className="whitespace-nowrap text-sm text-zinc-500">{page} / {totalPages}（共 {totalItems} 条）</span>
-          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => fetchUsers({ p: page + 1 })}>下一页</Button>
-        </div>
+      {totalItems > 0 && (
+      <div className="flex items-center justify-center gap-2 flex-nowrap">
+        {totalItems > 0 && <><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => fetchUsers({ p: page - 1 })}>上一页</Button>
+        {Array.from({ length: totalPages }, (_, i) => i + 1).filter(p => {
+          if (p === 1 || p === totalPages) return true;
+          if (Math.abs(p - page) <= 1) return true;
+          return false;
+        }).reduce((acc: (number | "...")[], p, idx, arr) => {
+          if (idx > 0 && p - arr[idx - 1] > 1) acc.push("...");
+          acc.push(p);
+          return acc;
+        }, []).map((p, i) =>
+          p === "..." ? (
+            <span key={`e${i}`} className="text-xs text-zinc-400">...</span>
+          ) : (
+            <Button key={p} variant={p === page ? "default" : "outline"} size="sm"
+              onClick={() => fetchUsers({ p })} className="min-w-[32px]">{p}</Button>
+          )
+        )}
+        <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => fetchUsers({ p: page + 1 })}>下一页</Button></>}
         <Select value={pageSize} onValueChange={v => { setPageSize(v); setPage(1); fetchUsers({ p: 1, ps: v }); }}
           options={[
-            { value: "5", label: "5条/页" },
-            { value: "10", label: "10条/页" },
-            { value: "50", label: "50条/页" },
-            { value: "100", label: "100条/页" },
-            { value: "200", label: "200条/页" },
-            { value: "300", label: "300条/页" },
+            { value: "5", label: "5条/页" }, { value: "10", label: "10条/页" },
+            { value: "50", label: "50条/页" }, { value: "100", label: "100条/页" },
+            { value: "200", label: "200条/页" }, { value: "300", label: "300条/页" },
             { value: "500", label: "500条/页" },
-          ]} className="w-28" />
+          ]} className="w-32 shrink-0" />
       </div>
+      )}
 
       {/* 创建用户 */}
       <Dialog open={showCreate} onOpenChange={setShowCreate} title="创建新用户">
@@ -312,7 +323,8 @@ export default function AdminPage() {
           <p className="border-t border-zinc-200 pt-3 text-xs text-zinc-400 dark:border-zinc-700">域名权限</p>
           <div className="space-y-2">
             {allDomains.map(d => {
-              const allowed: string[] = permForm.allowedDomains ? JSON.parse(permForm.allowedDomains) : [];
+              let allowed: string[] = [];
+              try { allowed = permForm.allowedDomains ? JSON.parse(permForm.allowedDomains) : []; } catch {}
               const checked = allowed.includes(d.domain);
               return (
                 <label key={d.domain} className="flex cursor-pointer items-center gap-2 rounded-md border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700">

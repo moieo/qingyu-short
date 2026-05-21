@@ -128,12 +128,16 @@ export async function GET(req: Request) {
     prisma.shortUrl.count({ where }),
   ]);
 
-  const items = urls.map(u => ({
-    ...u,
-    domain: u.domain?.domain ?? null,
-    domainHttps: u.domain?.enableHttps ?? true,
-    domainId: undefined,
-  }));
+  const items = urls.map(u => {
+    const item = { ...u };
+    delete (item as Record<string, unknown>).plainPassword;
+    return {
+      ...item,
+      domain: u.domain?.domain ?? null,
+      domainHttps: u.domain?.enableHttps ?? true,
+      domainId: undefined,
+    };
+  });
 
   const [defaultDomainSetting, defaultDomainHttpsSetting, copyTemplateSetting] = await Promise.all([
     prisma.systemSetting.findUnique({ where: { key: "default_domain" } }),
@@ -157,6 +161,9 @@ export async function POST(req: Request) {
   try {
     const { originalUrl, name, note, domain, expiration, passwordType, customPassword, customCode, maxVisits } = await req.json();
     if (!originalUrl) return error("原始 URL 不能为空");
+    if (originalUrl.length > 2048) return error("URL 长度不能超过 2048 个字符");
+    if (name && name.length > 50) return error("名称长度不能超过 50 个字符");
+    if (note && note.length > 50) return error("备注长度不能超过 50 个字符");
 
     let parsedUrl;
     try { parsedUrl = new URL(originalUrl); }
@@ -180,6 +187,10 @@ export async function POST(req: Request) {
     if (expiration && expiration !== "permanent" && !user.canSetExpiration) return error("无权限设置有效期");
     if (!user.canCreatePermanent && expiresAt === null && (!expiration || expiration === "permanent")) {
       return error("您没有创建永久链接的权限");
+    }
+    if (user.maxExpirationDays && expiresAt) {
+      const maxDate = new Date(Date.now() + user.maxExpirationDays * 86400000);
+      if (expiresAt.getTime() > maxDate.getTime()) return error("有效期超过允许的最大天数");
     }
     if (passwordType && passwordType !== "none") {
       if (!user.canSetPassword) return error("无权限设置密码");

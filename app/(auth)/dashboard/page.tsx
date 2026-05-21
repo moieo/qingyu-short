@@ -22,6 +22,8 @@ interface ShortUrl {
   passwordType: string; expiresAt: string | null;
   visitCount: number; maxVisits: number | null; isActive: boolean; createdAt: string;
   user?: { id: string; name: string; email: string };
+  /** 仅创建时返回，列表/详情 API 不返回此字段 */
+  plainPassword?: string;
 }
 
 interface EditState { code: string; field: "name" | "note" | "originalUrl" | "expiresAt" | "maxVisits"; value: string; }
@@ -383,7 +385,7 @@ export default function DashboardPage() {
                               originalUrl: url.originalUrl,
                               name: url.name || "",
                               note: url.note || "",
-                              password: (url as any).plainPassword || "",
+                              password: url.plainPassword || "",
                             };
                             const result = fn(data);
                             const text = typeof result === "string" ? result : Object.values(result).join("\n");
@@ -517,24 +519,35 @@ export default function DashboardPage() {
       </Dialog>
 
       {/* 分页 */}
-      <div className="flex items-center justify-center gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => fetchUrls(page - 1)}>上一页</Button>
-          <span className="whitespace-nowrap text-sm text-zinc-500">{page} / {totalPages}（共 {totalItems} 条）</span>
-          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => fetchUrls(page + 1)}>下一页</Button>
-        </div>
+      {totalItems > 0 && (
+      <div className="flex items-center justify-center gap-2 flex-nowrap">
+        {totalItems > 0 && <><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => fetchUrls(page - 1)}>上一页</Button>
+        {Array.from({ length: totalPages }, (_, i) => i + 1).filter(p => {
+          if (p === 1 || p === totalPages) return true;
+          if (Math.abs(p - page) <= 1) return true;
+          return false;
+        }).reduce((acc: (number | "...")[], p, idx, arr) => {
+          if (idx > 0 && p - arr[idx - 1] > 1) acc.push("...");
+          acc.push(p);
+          return acc;
+        }, []).map((p, i) =>
+          p === "..." ? (
+            <span key={`e${i}`} className="text-xs text-zinc-400">...</span>
+          ) : (
+            <Button key={p} variant={p === page ? "default" : "outline"} size="sm"
+              onClick={() => fetchUrls(p)} className="min-w-[32px]">{p}</Button>
+          )
+        )}
+        <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => fetchUrls(page + 1)}>下一页</Button></>}
         <Select value={pageSize} onValueChange={v => { setPageSize(v); fetchUrls(1, v); }}
           options={[
-            { value: "5", label: "5条/页" },
-            { value: "10", label: "10条/页" },
-            { value: "20", label: "20条/页" },
-            { value: "50", label: "50条/页" },
-            { value: "100", label: "100条/页" },
-            { value: "200", label: "200条/页" },
-            { value: "300", label: "300条/页" },
-            { value: "500", label: "500条/页" },
-          ]} className="w-28" />
+            { value: "5", label: "5条/页" }, { value: "10", label: "10条/页" },
+            { value: "20", label: "20条/页" }, { value: "50", label: "50条/页" },
+            { value: "100", label: "100条/页" }, { value: "200", label: "200条/页" },
+            { value: "300", label: "300条/页" }, { value: "500", label: "500条/页" },
+          ]} className="w-32 shrink-0 whitespace-nowrap" />
       </div>
+      )}
 
       {/* 删除确认 */}
       <Dialog open={!!deleteTarget} onOpenChange={o => !o && setDeleteTarget(null)} title="确认删除" description="删除后无法恢复，确定要删除此短链接吗？">

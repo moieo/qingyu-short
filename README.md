@@ -13,12 +13,12 @@
 
 <p>
   <strong>简体中文</strong> ·
-  <a href="./API_ACCESS.md">API 文档</a>
+  <a href="./docs/api/access.md">API 文档</a>
 </p>
 
 基于 Next.js 16 + Prisma + PostgreSQL + Radix-UI 的全栈短链接管理平台。
 
-部署文档请查阅 [DEPLOY.md](./DEPLOY.md)，支持 Docker（PostgreSQL/SQLite）和 Standalone 方式。
+部署文档请查阅 [docs/deploy.md](./docs/deploy.md)，支持 Docker（PostgreSQL/SQLite）和 Standalone 方式。
 
 ## 技术栈
 
@@ -81,71 +81,8 @@ bun run db:push        # 推送 schema 到数据库
 bun run db:seed        # 填充种子数据
 bun run db:studio      # 打开 Prisma Studio 数据管理界面
 bun run db:reset       # 重置数据库（删除所有数据重新迁移）
-```
-
-## 项目架构
-
-```
-short-url/
-├── app/                      # Next.js App Router
-│   ├── [code]/               # 短链接访问入口（重定向 + 密码验证）
-│   │   └── route.ts
-│   ├── (auth)/
-│   │   └── login/            # 登录页面
-│   ├── dashboard/            # 用户仪表盘（受保护）
-│   │   ├── create-form.tsx   # 创建短链接表单组件
-│   │   ├── settings/         # API Key 管理
-│   │   └── page.tsx          # 短链接列表
-│   ├── admin/                # 管理后台（仅管理员）
-│   │   └── page.tsx          # 用户管理
-│   ├── api/                  # API 路由
-│   │   ├── auth/             # 认证接口
-│   │   │   ├── login/        # 登录
-│   │   │   ├── register/     # 注册
-│   │   │   ├── logout/       # 登出
-│   │   │   └── me/           # 当前用户信息
-│   │   ├── urls/             # 短链接 CRUD
-│   │   │   ├── [code]/       # 单个链接操作
-│   │   │   │   ├── route.ts  # GET/PATCH/DELETE
-│   │   │   │   └── verify/   # 密码验证
-│   │   │   └── route.ts      # 列表/创建
-│   │   ├── admin/            # 管理员接口
-│   │   │   ├── users/        # 用户管理
-│   │   │   │   └── [id]/
-│   │   │   └── settings/     # 系统设置
-│   │   ├── access/           # API Key 接入
-│   │   └── cleanup/          # 过期链接清理
-│   ├── layout.tsx
-│   ├── providers.tsx         # 主题 + Toast Provider
-│   └── globals.css
-├── components/
-│   ├── layout/
-│   │   └── header.tsx        # 导航栏
-│   └── ui/                   # Radix-UI 基础组件
-│       ├── button.tsx
-│       ├── card.tsx
-│       ├── dialog.tsx
-│       ├── input.tsx
-│       ├── select.tsx
-│       ├── switch.tsx
-│       ├── theme-provider.tsx
-│       ├── theme-toggle.tsx
-│       └── toast.tsx
-├── lib/                      # 工具库
-│   ├── prisma.ts             # Prisma 单例
-│   ├── auth.ts               # JWT 认证
-│   ├── password.ts           # 密码工具
-│   ├── shortcode.ts          # 短码生成
-│   ├── api-utils.ts          # API 响应工具
-│   └── security-logger.ts   # 安全审计日志（ISO 27001）
-├── prisma/
-│   ├── schema.prisma         # 数据模型
-│   ├── seed.ts               # 种子数据
-│   └── migrations/           # 数据库迁移
-├── proxy.ts                  # 路由保护 + 安全审计日志
-├── API_ACCESS.md             # API Key 接入文档
-├── DEPLOY.md                 # 部署文档（Docker / Standalone）
-└── package.json
+bun run db:migrate-keys   # 迁移已有 API Key 到加密格式
+bun run db:reencrypt-keys # 更换 API Key 加密密钥
 ```
 
 ## 功能特性
@@ -208,7 +145,7 @@ PATCH  /api/admin/settings           # 更新设置
 
 ### API Key 接入
 
-参考详细文档：[API_ACCESS.md](./API_ACCESS.md)
+参考详细文档：[docs/api/access.md](./docs/api/access.md)
 
 ```
 POST /api/access
