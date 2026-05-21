@@ -20,22 +20,22 @@ RUN mkdir -p /out && \
   cp -r prisma /out/ && \
   cp -r database /out/ && \
   cp package.json yarn.lock /out/ && \
-  # 预编译的原生模块（ts-ip2region2 的 .node 文件）
-  mkdir -p /out/node_modules/ts-ip2region2/build/Release && \
-  cp node_modules/ts-ip2region2/build/Release/ip2region.node /out/node_modules/ts-ip2region2/build/Release/ && \
-  cp -r node_modules/ts-ip2region2/dist /out/node_modules/ts-ip2region2/dist && \
-  cp node_modules/ts-ip2region2/package.json /out/node_modules/ts-ip2region2/ && \
-  # 同时复制一份到独立位置，供 entrypoint 在 yarn install 后恢复
-  cp node_modules/ts-ip2region2/build/Release/ip2region.node /out/ip2region.node && \
-  cp -r node_modules/ts-ip2region2/dist /out/ts-ip2region2-dist && \
   # standalone 输出缺少 .next/static/，需手动复制
-  mkdir -p /out/.next && cp -r .next/static /out/.next/static && \
-  # 删除源代码、构建产物、文档、构建上下文等运行时不需要的文件
-  rm -rf /out/app /out/components /out/lib /out/scripts /out/docs /out/docker /out/.next/cache 2>/dev/null; \
+  mkdir -p /out/.next && cp -r .next/static /out/.next/static
+
+# 预编译的原生模块（ts-ip2region2 的 .node 文件，可能不存在）
+RUN mkdir -p /out/node_modules/ts-ip2region2/build/Release && \
+  cp node_modules/ts-ip2region2/build/Release/ip2region.node /out/node_modules/ts-ip2region2/build/Release/ 2>/dev/null || true; \
+  cp -r node_modules/ts-ip2region2/dist /out/node_modules/ts-ip2region2/dist 2>/dev/null || true; \
+  cp node_modules/ts-ip2region2/package.json /out/node_modules/ts-ip2region2/ 2>/dev/null || true; \
+  cp node_modules/ts-ip2region2/build/Release/ip2region.node /out/ip2region.node 2>/dev/null || true; \
+  cp -r node_modules/ts-ip2region2/dist /out/ts-ip2region2-dist 2>/dev/null || true
+
+# 清理运行时不需要的源文件
+RUN rm -rf /out/app /out/components /out/lib /out/scripts /out/docs /out/docker /out/.next/cache 2>/dev/null; \
   rm -f /out/AGENTS.md /out/CLAUDE.md /out/REASONIX.md /out/README.md /out/.env /out/.env* /out/next.config.ts /out/postcss.config.mjs /out/eslint.config.mjs /out/tsconfig.json /out/tsconfig.tsbuildinfo /out/bun.lock /out/package-lock.json 2>/dev/null; \
   find /out -name "*.ts" -o -name "*.tsx" | xargs rm -f 2>/dev/null; \
-  find /out -name "*.map" | xargs rm -f 2>/dev/null; \
-  echo "=== /out/ ===" && ls -la /out/
+  find /out -name "*.map" | xargs rm -f 2>/dev/null
 
 # ========== Production Stage ==========
 FROM node:24-alpine
