@@ -258,10 +258,10 @@ export default function AdminPage() {
       )}
 
       {/* 分页 */}
-      <div className="flex items-center justify-center gap-3">
+      <div className="flex items-center justify-center gap-3 flex-wrap">
         <div className="flex items-center gap-1">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => fetchUsers({ p: page - 1 })}>上一页</Button>
-          <span className="text-sm text-zinc-500">{page} / {totalPages}（共 {totalItems} 条）</span>
+          <span className="whitespace-nowrap text-sm text-zinc-500">{page} / {totalPages}（共 {totalItems} 条）</span>
           <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => fetchUsers({ p: page + 1 })}>下一页</Button>
         </div>
         <Select value={pageSize} onValueChange={v => { setPageSize(v); setPage(1); fetchUsers({ p: 1, ps: v }); }}
