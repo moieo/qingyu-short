@@ -103,7 +103,7 @@ export function CodeEditor({ value, onChange, onError, disabled, minRows = 10 }:
           <div className="grid h-full [grid-template-areas:_'stack']">
             <pre
               ref={preRef}
-              className="[grid-area:_stack] m-0 h-full overflow-y-auto whitespace-pre-wrap break-all bg-white px-3 py-1 font-mono text-sm leading-6 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
+              className="[grid-area:_stack] m-0 h-full overflow-auto whitespace-pre bg-white px-3 py-1 font-mono text-sm leading-6 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
               aria-hidden="true"
               dangerouslySetInnerHTML={{ __html: highlighted }}
             />
@@ -113,9 +113,10 @@ export function CodeEditor({ value, onChange, onError, disabled, minRows = 10 }:
               onChange={e => handleChange(e.target.value)}
               onKeyDown={handleKeyDown}
               onScroll={handleScroll}
-              className="[grid-area:_stack] block h-full w-full resize-none overflow-y-auto border-0 bg-transparent px-3 py-1 font-mono text-sm leading-6 text-transparent caret-zinc-900 outline-none focus:ring-0 dark:caret-zinc-100"
+              className="[grid-area:_stack] block h-full w-full resize-none overflow-auto border-0 bg-transparent px-3 py-1 font-mono text-sm leading-6 text-transparent caret-zinc-900 outline-none focus:ring-0 dark:caret-zinc-100"
               spellCheck={false}
               disabled={disabled}
+              wrap="off"
               style={{ color: "transparent", minHeight: `${minRows * 24 + 8}px` }}
             />
           </div>
