@@ -51,7 +51,7 @@ Authorization: Bearer <api-key>
 }
 ```
 
-> **注意**：`plainPassword` 仅在创建时返回一次。
+> **注意**：`plainPassword` 在创建时返回，也可通过短链接管理 API（GET/PATCH）再次获取。
 
 ### 示例
 

@@ -49,7 +49,7 @@
 ## 数据保护
 
 - 密码：bcrypt（10 轮）哈希存储
-- 明文密码：仅在创建时返回一次；GET 列表/详情/更新接口**不**返回 `plainPassword`
+- 明文密码：创建时返回一次；也可通过 GET 详情/列表和 PATCH 更新接口获取（需已登录且有权限）
 - API Key：
   - 存储：`apiKeyHash`（SHA-256）用于查询，`apiKeyEncrypted`（AES-256-GCM）用于展示
   - 默认仅显示掩码（如 `shorturl_abc1****89jkl`），需输入登录密码方可解密查看完整 Key

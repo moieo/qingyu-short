@@ -128,16 +128,12 @@ export async function GET(req: Request) {
     prisma.shortUrl.count({ where }),
   ]);
 
-  const items = urls.map(u => {
-    const item = { ...u };
-    delete (item as Record<string, unknown>).plainPassword;
-    return {
-      ...item,
-      domain: u.domain?.domain ?? null,
-      domainHttps: u.domain?.enableHttps ?? true,
-      domainId: undefined,
-    };
-  });
+  const items = urls.map(u => ({
+    ...u,
+    domain: u.domain?.domain ?? null,
+    domainHttps: u.domain?.enableHttps ?? true,
+    domainId: undefined,
+  }));
 
   const [defaultDomainSetting, defaultDomainHttpsSetting, copyTemplateSetting] = await Promise.all([
     prisma.systemSetting.findUnique({ where: { key: "default_domain" } }),

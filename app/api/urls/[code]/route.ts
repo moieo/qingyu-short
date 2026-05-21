@@ -69,10 +69,8 @@ export async function GET(
     location: ip2location(v.ipAddress || ""),
   }));
 
-  const urlWithoutPwd = { ...url };
-  delete (urlWithoutPwd as Record<string, unknown>).plainPassword;
   return success({
-    ...urlWithoutPwd,
+    ...url,
     domain: url.domain?.domain ?? null,
     domainHttps: url.domain?.enableHttps ?? true,
     domainId: undefined,
@@ -154,10 +152,8 @@ export async function PATCH(
     },
   });
 
-  const updatedWithoutPwd = { ...updated };
-  delete (updatedWithoutPwd as Record<string, unknown>).plainPassword;
   return success({
-    ...updatedWithoutPwd,
+    ...updated,
     domain: updated.domain?.domain ?? null,
     domainHttps: updated.domain?.enableHttps ?? true,
     domainId: undefined,
