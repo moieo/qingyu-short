@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useCallback, useEffect } from "react";
+import { useRef, useState, useCallback } from "react";
 import { AlertCircle } from "lucide-react";
 import Prism from "prismjs";
 import "prismjs/components/prism-javascript";
@@ -18,23 +18,9 @@ export function CodeEditor({ value, onChange, onError, disabled, minRows = 10 }:
   const preRef = useRef<HTMLPreElement>(null);
   const lineNumRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
-  const [visibleLines, setVisibleLines] = useState(minRows);
 
   const lines = value.split("\n");
   const lineCount = Math.max(lines.length, minRows);
-
-  useEffect(() => {
-    const ta = textareaRef.current;
-    if (!ta) return;
-    const observer = new ResizeObserver(() => {
-      const lineHeight = 24;
-      const h = ta.clientHeight;
-      const estimated = Math.ceil(h / lineHeight);
-      setVisibleLines(Math.max(estimated, lineCount));
-    });
-    observer.observe(ta);
-    return () => observer.disconnect();
-  }, [lineCount]);
 
   const highlighted = Prism.highlight(value || " ", Prism.languages.javascript, "javascript");
 
@@ -102,22 +88,22 @@ export function CodeEditor({ value, onChange, onError, disabled, minRows = 10 }:
 
   return (
     <div className="space-y-1.5">
-      <div className="overflow-hidden rounded-md border border-zinc-300 dark:border-zinc-600">
-        <div className="grid grid-cols-[auto_1fr]">
+      <div className="h-80 overflow-hidden rounded-md border border-zinc-300 dark:border-zinc-600">
+        <div className="grid h-full grid-cols-[auto_1fr] grid-rows-[1fr]">
           <div
             ref={lineNumRef}
-            className="overflow-hidden border-r border-zinc-300 bg-zinc-50 px-2 text-right font-mono text-xs leading-6 text-zinc-400 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-500"
+            className="h-full overflow-hidden border-r border-zinc-300 bg-zinc-50 px-2 text-right font-mono text-xs leading-6 text-zinc-400 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-500"
             style={{ minWidth: "2.5rem", paddingTop: "4px", paddingBottom: "4px" }}
             aria-hidden="true"
           >
-            {Array.from({ length: Math.max(visibleLines, lineCount) }, (_, i) => (
+            {Array.from({ length: lineCount + 1 }, (_, i) => (
               <div key={i}>{i + 1}</div>
             ))}
           </div>
-          <div className="relative">
+          <div className="grid h-full [grid-template-areas:_'stack']">
             <pre
               ref={preRef}
-              className="pointer-events-none absolute inset-0 m-0 overflow-hidden whitespace-pre-wrap break-all bg-white px-3 py-1 font-mono text-sm leading-6 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
+              className="[grid-area:_stack] m-0 h-full overflow-y-auto whitespace-pre-wrap break-all bg-white px-3 py-1 font-mono text-sm leading-6 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
               aria-hidden="true"
               dangerouslySetInnerHTML={{ __html: highlighted }}
             />
@@ -127,11 +113,10 @@ export function CodeEditor({ value, onChange, onError, disabled, minRows = 10 }:
               onChange={e => handleChange(e.target.value)}
               onKeyDown={handleKeyDown}
               onScroll={handleScroll}
-              className="relative block w-full resize-y border-0 bg-transparent px-3 py-1 font-mono text-sm leading-6 text-transparent caret-zinc-900 outline-none focus:ring-0 dark:caret-zinc-100"
+              className="[grid-area:_stack] block h-full w-full resize-none overflow-y-auto border-0 bg-transparent px-3 py-1 font-mono text-sm leading-6 text-transparent caret-zinc-900 outline-none focus:ring-0 dark:caret-zinc-100"
               spellCheck={false}
               disabled={disabled}
-              rows={lineCount}
-              style={{ color: "transparent", minHeight: `${lineCount * 24 + 8}px` }}
+              style={{ color: "transparent", minHeight: `${minRows * 24 + 8}px` }}
             />
           </div>
         </div>
