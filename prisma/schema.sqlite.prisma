@@ -46,8 +46,8 @@ model ShortUrl {
   passwordType  String   @default("NONE")
   plainPassword String?
   expiresAt     DateTime?
-  visitCount    Int      @default(0)
-  maxVisits     Int?
+  visitCount      Int      @default(0)
+  remainingVisits Int?
   isActive      Boolean  @default(true)
   userId        String
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
