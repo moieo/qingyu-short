@@ -8,6 +8,9 @@ WORKDIR /app
 COPY package.json yarn.lock ./
 RUN yarn install --frozen-lockfile --ignore-scripts && test -f yarn.lock
 
+# 编译 ts-ip2region2 原生模块（yarn install 跳过了 scripts，或预编译文件不存在）
+RUN cd node_modules/ts-ip2region2 && (test -f build/Release/ip2region.node || npx node-gyp rebuild) 2>/dev/null; exit 0
+
 # 复制源码并构建
 COPY . .
 RUN npx prisma generate && yarn build
