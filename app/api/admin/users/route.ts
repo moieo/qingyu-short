@@ -11,6 +11,9 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const showDeleted = url.searchParams.get("deleted") === "1";
   const q = url.searchParams.get("q")?.trim();
+  const page = parseInt(url.searchParams.get("page") || "1", 10);
+  const pageSize = parseInt(url.searchParams.get("pageSize") || "50", 10);
+  const skip = (page - 1) * pageSize;
 
   const where: Record<string, unknown> = showDeleted ? {} : { deletedAt: null };
   if (q) {
@@ -20,37 +23,41 @@ export async function GET(req: Request) {
     ];
   }
 
-  // 管理员在前，然后按创建时间倒序
-  const users = await prisma.user.findMany({
-    where: where as never,
-    orderBy: [
-      { role: "asc" },  // ADMIN (A) 排在 USER (U) 前面
-      { createdAt: "desc" },
-    ],
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      role: true,
-      apiKey: true,
-      canCreatePermanent: true,
-      canCustomCode: true,
-      canSetMaxVisits: true,
-      maxVisitsLimit: true,
-      canSetExpiration: true,
-      maxExpirationDays: true,
-      canSetPassword: true,
-      canSetNumericPwd: true,
-      canSetTextPwd: true,
-      canFullEdit: true,
-      allowedDomains: true,
-      deletedAt: true,
-      createdAt: true,
-      _count: { select: { shortUrls: true } },
-    },
-  });
+  const [users, total] = await Promise.all([
+    prisma.user.findMany({
+      where: where as never,
+      orderBy: [
+        { role: "asc" },
+        { createdAt: "desc" },
+      ],
+      skip,
+      take: pageSize,
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        apiKey: true,
+        canCreatePermanent: true,
+        canCustomCode: true,
+        canSetMaxVisits: true,
+        maxVisitsLimit: true,
+        canSetExpiration: true,
+        maxExpirationDays: true,
+        canSetPassword: true,
+        canSetNumericPwd: true,
+        canSetTextPwd: true,
+        canFullEdit: true,
+        allowedDomains: true,
+        deletedAt: true,
+        createdAt: true,
+        _count: { select: { shortUrls: true } },
+      },
+    }),
+    prisma.user.count({ where: where as never }),
+  ]);
 
-  return success(users);
+  return success({ items: users, total, page, pageSize, totalPages: Math.ceil(total / pageSize) });
 }
 
 /** 管理员创建用户 */

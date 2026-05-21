@@ -27,6 +27,10 @@ interface UserData {
 export default function AdminPage() {
   const [users, setUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [pageSize, setPageSize] = useState("50");
   const [showCreate, setShowCreate] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState<{ id: string; action: "softdelete" | "permanent" | "restore" } | null>(null);
   const [resetPwdTarget, setResetPwdTarget] = useState<{ id: string; name: string } | null>(null);
@@ -48,14 +52,16 @@ export default function AdminPage() {
   const [allDomains, setAllDomains] = useState<{ domain: string }[]>([]);
   const { toast } = useToast();
 
-  const fetchUsers = async (opts?: { deleted?: boolean; q?: string }) => {
+  const fetchUsers = async (opts?: { deleted?: boolean; q?: string; p?: number; ps?: string }) => {
     const params = new URLSearchParams();
     if (opts?.deleted ?? showDeleted) params.set("deleted", "1");
     if (opts?.q ?? searchQuery) params.set("q", opts?.q ?? searchQuery);
+    params.set("page", String(opts?.p ?? page));
+    params.set("pageSize", opts?.ps ?? pageSize);
     try {
       const r = await fetch(`/api/admin/users?${params}`);
       const d = await r.json();
-      if (d.ok) setUsers(d.data);
+      if (d.ok) { setUsers(d.data.items); setTotalPages(d.data.totalPages); setTotalItems(d.data.total); setPage(d.data.page); }
     } catch { toast("获取用户列表失败", "error"); }
     finally { setLoading(false); }
   };
@@ -65,8 +71,8 @@ export default function AdminPage() {
     fetch("/api/admin/domains").then(r => r.json()).then(d => { if (d.ok) setAllDomains(d.data); }).catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { fetchUsers({ deleted: showDeleted }); // eslint-disable-line react-hooks/set-state-in-effect
-  }, [showDeleted]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { fetchUsers({ deleted: showDeleted, p: 1 }); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [showDeleted, pageSize]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const doAction = async (id: string, action: string) => {
     setActionLoading(true);
@@ -147,7 +153,7 @@ export default function AdminPage() {
         {searchQuery && <Button variant="ghost" size="sm" onClick={() => { setSearchQuery(""); fetchUsers({ q: "" }); }}>清除</Button>}
         <label className="flex cursor-pointer items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
           <input type="checkbox" checked={showDeleted} onChange={e => setShowDeleted(e.target.checked)} className="h-4 w-4 rounded" />
-          已删除 {deletedUsers.length > 0 && `(${deletedUsers.length})`}
+          已删除
         </label>
       </div>
 
@@ -250,6 +256,25 @@ export default function AdminPage() {
           </div>
         </>
       )}
+
+      {/* 分页 */}
+      <div className="flex items-center justify-center gap-3">
+        <div className="flex items-center gap-1">
+          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => fetchUsers({ p: page - 1 })}>上一页</Button>
+          <span className="text-sm text-zinc-500">{page} / {totalPages}（共 {totalItems} 条）</span>
+          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => fetchUsers({ p: page + 1 })}>下一页</Button>
+        </div>
+        <Select value={pageSize} onValueChange={v => { setPageSize(v); setPage(1); fetchUsers({ p: 1, ps: v }); }}
+          options={[
+            { value: "5", label: "5条/页" },
+            { value: "10", label: "10条/页" },
+            { value: "50", label: "50条/页" },
+            { value: "100", label: "100条/页" },
+            { value: "200", label: "200条/页" },
+            { value: "300", label: "300条/页" },
+            { value: "500", label: "500条/页" },
+          ]} className="w-28" />
+      </div>
 
       {/* 创建用户 */}
       <Dialog open={showCreate} onOpenChange={setShowCreate} title="创建新用户">

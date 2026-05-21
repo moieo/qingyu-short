@@ -69,6 +69,7 @@ export default function DashboardPage() {
   const [defaultDomain, setDefaultDomain] = useState<string | null>(null);
   const [defaultDomainHttps, setDefaultDomainHttps] = useState(true);
   const [copyTemplate, setCopyTemplate] = useState<string | null>(null);
+  const [pageSize, setPageSize] = useState("20");
 
   const { toast } = useToast();
   const fullUrl = (url: ShortUrl) => {
@@ -92,11 +93,11 @@ export default function DashboardPage() {
     return p.toString();
   }, [searchQuery, isAdmin, scope, filterStatus, filterExpiring, filterUser, filterFrom, filterTo]);
 
-  const fetchUrls = useCallback(async (p?: number) => {
+  const fetchUrls = useCallback(async (p?: number, ps?: string) => {
     setLoading(true);
     const currentPage = p || page;
     try {
-      const r = await fetch(`/api/urls?${buildQuery()}&page=${currentPage}&pageSize=20`);
+      const r = await fetch(`/api/urls?${buildQuery()}&page=${currentPage}&pageSize=${ps || pageSize}`);
       const d = await r.json();
       if (d.ok) { setUrls(d.data.items); setTotalPages(d.data.totalPages); setTotalItems(d.data.total); setPage(d.data.page);
         if (d.data.defaultDomain !== undefined) setDefaultDomain(d.data.defaultDomain);
@@ -105,7 +106,7 @@ export default function DashboardPage() {
       }
     }
     catch { toast("获取链接列表失败", "error"); } finally { setLoading(false); }
-  }, [buildQuery, page, toast]);
+  }, [buildQuery, page, pageSize, toast]);
 
   useEffect(() => {
     fetch("/api/auth/me").then(r => r.json()).then(d => { if (d.ok) { setIsAdmin(d.data.role === "ADMIN"); setCanFullEdit(d.data.canFullEdit || d.data.role === "ADMIN"); } });
@@ -516,13 +517,24 @@ export default function DashboardPage() {
       </Dialog>
 
       {/* 分页 */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
+      <div className="flex items-center justify-center gap-3">
+        <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => fetchUrls(page - 1)}>上一页</Button>
-          <span className="text-sm text-zinc-500">{page} / {totalPages}</span>
+          <span className="text-sm text-zinc-500">{page} / {totalPages}（共 {totalItems} 条）</span>
           <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => fetchUrls(page + 1)}>下一页</Button>
         </div>
-      )}
+        <Select value={pageSize} onValueChange={v => { setPageSize(v); fetchUrls(1, v); }}
+          options={[
+            { value: "5", label: "5条/页" },
+            { value: "10", label: "10条/页" },
+            { value: "20", label: "20条/页" },
+            { value: "50", label: "50条/页" },
+            { value: "100", label: "100条/页" },
+            { value: "200", label: "200条/页" },
+            { value: "300", label: "300条/页" },
+            { value: "500", label: "500条/页" },
+          ]} className="w-28" />
+      </div>
 
       {/* 删除确认 */}
       <Dialog open={!!deleteTarget} onOpenChange={o => !o && setDeleteTarget(null)} title="确认删除" description="删除后无法恢复，确定要删除此短链接吗？">
