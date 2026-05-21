@@ -58,13 +58,15 @@ export async function GET(req: Request) {
     prisma.user.count({ where: where as never }),
   ]);
 
-  const items = users.map(({ apiKeyEncrypted, ...u }) => {
-    let apiKeyMasked = null;
-    if (apiKeyEncrypted) {
-      try { apiKeyMasked = maskApiKey(decryptApiKey(apiKeyEncrypted)); }
+  const items = users.map((u) => {
+    let apiKeyMasked: string | null = null;
+    const encrypted = (u as { apiKeyEncrypted: string | null }).apiKeyEncrypted;
+    if (encrypted) {
+      try { apiKeyMasked = maskApiKey(decryptApiKey(encrypted)); }
       catch { /* 解密失败视为无效 */ }
     }
-    return { ...u, apiKeyMasked };
+    const { apiKeyEncrypted: _, ...rest } = u as Record<string, unknown>;
+    return { ...rest, apiKeyMasked };
   });
 
   return success({ items, total, page, pageSize, totalPages: Math.ceil(total / pageSize) });

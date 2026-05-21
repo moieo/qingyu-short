@@ -10,7 +10,7 @@ RUN yarn install --frozen-lockfile --ignore-scripts && test -f yarn.lock
 
 # 复制源码并构建
 COPY . .
-RUN yarn build
+RUN npx prisma generate && yarn build
 
 # 提取构建产物（不含任何源代码文件 .ts/.tsx）
 RUN mkdir -p /out && \
@@ -30,7 +30,9 @@ RUN mkdir -p /out && \
   cp -r node_modules/ts-ip2region2/dist /out/ts-ip2region2-dist && \
   # standalone 输出缺少 .next/static/，需手动复制
   mkdir -p /out/.next && cp -r .next/static /out/.next/static && \
-  # 删除所有源代码文件
+  # 删除源代码、构建产物、文档、构建上下文等运行时不需要的文件
+  rm -rf /out/app /out/components /out/lib /out/scripts /out/docs /out/docker /out/.next/cache 2>/dev/null; \
+  rm -f /out/AGENTS.md /out/CLAUDE.md /out/REASONIX.md /out/README.md /out/.env /out/.env* /out/next.config.ts /out/postcss.config.mjs /out/eslint.config.mjs /out/tsconfig.json /out/tsconfig.tsbuildinfo /out/bun.lock /out/package-lock.json 2>/dev/null; \
   find /out -name "*.ts" -o -name "*.tsx" | xargs rm -f 2>/dev/null; \
   find /out -name "*.map" | xargs rm -f 2>/dev/null; \
   echo "=== /out/ ===" && ls -la /out/

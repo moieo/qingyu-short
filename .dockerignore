@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.git/
+docker/*.tar
+*.md
+AGENTS.md
+CLAUDE.md
+REASONIX.md
+.eslint*
+bun.lock
+package-lock.json
+tsconfig.tsbuildinfo
+

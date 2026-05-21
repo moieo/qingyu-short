@@ -96,16 +96,16 @@ export async function POST(req: Request) {
     const url = await prisma.shortUrl.create({
       data: {
         shortCode,
-        domainId,
+        ...(domainRecord ? { domain: { connect: { id: domainRecord.id } } } : {}),
         originalUrl,
-        name: name || null,
-        note: note || null,
-        maxVisits: maxVisits ? parseInt(maxVisits, 10) : null,
+        ...(name ? { name } : {}),
+        ...(note ? { note } : {}),
+        maxVisits: maxVisits ? parseInt(maxVisits, 10) : undefined,
         password: passwordHash,
         passwordType: pwdType === "none" ? "NONE" : pwdType === "numeric" || pwdType === "random" ? "RANDOM_NUMERIC" : "CUSTOM_TEXT",
         plainPassword,
         expiresAt,
-        userId: user.id,
+        user: { connect: { id: user.id } },
       },
     });
 
