@@ -112,6 +112,12 @@ export async function GET(req: Request) {
   } else if (status === "expired") {
     where.isActive = true;
     where.expiresAt = { not: null, lt: new Date() };
+  } else if (status === "exhausted") {
+    const exhausted = await prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM short_urls
+      WHERE max_visits IS NOT NULL AND visit_count >= max_visits
+    `;
+    where.id = { in: exhausted.map(r => r.id) };
   }
 
   const [urls, total] = await Promise.all([

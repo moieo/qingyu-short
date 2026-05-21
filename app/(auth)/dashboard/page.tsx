@@ -158,6 +158,8 @@ export default function DashboardPage() {
 
   const [now] = useState(() => Date.now());
 
+  const isExhausted = (u: ShortUrl) => u.maxVisits != null && u.visitCount >= u.maxVisits;
+
   const isExpired = (d: string | null) => d ? new Date(d).getTime() < now : false;
 
   const formatDate = (d: string | null) => {
@@ -282,11 +284,12 @@ export default function DashboardPage() {
                 className={`px-3 py-1.5 ${scope === "all" ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : "bg-white text-zinc-600 hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800"}`}>全部</button>
             </div>
           )}
-          <Select value={filterStatus || "_all"} onValueChange={v => setFilterStatus(v === "_all" ? "" : v)}
-            placeholder="状态" options={[
-              { value: "_all", label: "全部状态" }, { value: "active", label: "活跃" },
-              { value: "disabled", label: "已禁用" }, { value: "expired", label: "已过期" },
-            ]} className="w-28" />
+              <Select value={filterStatus || "_all"} onValueChange={v => setFilterStatus(v === "_all" ? "" : v)}
+                placeholder="状态" options={[
+                  { value: "_all", label: "全部状态" }, { value: "active", label: "活跃" },
+                  { value: "disabled", label: "已禁用" }, { value: "expired", label: "已过期" },
+                  { value: "exhausted", label: "已耗尽" },
+                ]} className="w-28" />
           <label className="flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50 dark:border-zinc-600 dark:hover:bg-zinc-800">
             <input type="checkbox" checked={filterExpiring} onChange={e => setFilterExpiring(e.target.checked)} className="h-4 w-4 rounded" />
             <span className="text-zinc-600 dark:text-zinc-400">即将过期</span>
@@ -312,6 +315,7 @@ export default function DashboardPage() {
                 placeholder="状态" options={[
                   { value: "_all", label: "全部状态" }, { value: "active", label: "活跃" },
                   { value: "disabled", label: "已禁用" }, { value: "expired", label: "已过期" },
+                  { value: "exhausted", label: "已耗尽" },
                 ]} className="flex-1 min-w-0" />
               <label className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-zinc-300 px-2.5 py-1.5 text-xs dark:border-zinc-600">
                 <input type="checkbox" checked={filterExpiring} onChange={e => setFilterExpiring(e.target.checked)} className="h-4 w-4 rounded" />
@@ -361,10 +365,11 @@ export default function DashboardPage() {
           {urls.map(url => {
             const expired = isExpired(url.expiresAt);
             const expiringSoon = url.expiresAt && !expired && new Date(url.expiresAt).getTime() - now < 86400000;
+            const exhausted = isExhausted(url);
             return (
               <Card key={url.id}
                 className={`transition-all duration-200 active:scale-[0.99] hover:-translate-y-0.5 hover:shadow-md ${
-                  !url.isActive || expired ? "opacity-50" : ""
+                  !url.isActive || expired || exhausted ? "opacity-50" : ""
                 } ${expiringSoon && scope === "all" ? "ring-1 ring-amber-400" : ""}`}>
                 <CardContent className="px-3 py-3 sm:px-5 sm:py-4">
                   {/* 行1: 短链接 + 操作 */}
@@ -499,6 +504,7 @@ export default function DashboardPage() {
                     {url.passwordType !== "NONE" && <span className="inline-flex items-center gap-1"><Key size={11} />加密</span>}
                     {!url.isActive && <span className="text-amber-500">已禁用</span>}
                     {expired && <span className="text-red-500">已过期</span>}
+                    {exhausted && <span className="text-red-500">已耗尽</span>}
                     {(() => { try { return new URL(url.originalUrl).hostname; } catch { return ""; } })() && (
                       <span className="hidden sm:inline">{(() => { try { return new URL(url.originalUrl).hostname; } catch { return ""; } })()}</span>
                     )}
