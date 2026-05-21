@@ -118,12 +118,12 @@ export async function PATCH(
   if (body.remainingVisits !== undefined) {
     if (session.role !== "ADMIN") {
       const user = await prisma.user.findUnique({ where: { id: session.userId } });
-      const maxVal = body.remainingVisits ? parseInt(body.remainingVisits, 10) : null;
+      const maxVal = body.remainingVisits === "" || body.remainingVisits === null ? null : parseInt(body.remainingVisits, 10);
       if (maxVal && !user?.canSetMaxVisits && !user?.canFullEdit)
         return error("无权限设置访问次数上限", 403);
       data.remainingVisits = maxVal;
     } else {
-      data.remainingVisits = body.remainingVisits ? parseInt(body.remainingVisits, 10) : null;
+      data.remainingVisits = body.remainingVisits === "" || body.remainingVisits === null ? null : parseInt(body.remainingVisits, 10);
     }
   }
 

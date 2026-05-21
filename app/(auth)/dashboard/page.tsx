@@ -458,7 +458,7 @@ export default function DashboardPage() {
                           </div>
                         ) : (
                           <span className="group inline-flex cursor-pointer items-center gap-1 text-xs text-zinc-400 underline-offset-2 hover:underline dark:text-zinc-500"
-                            onClick={() => startEdit(url.shortCode, "remainingVisits", url.remainingVisits ? String(url.remainingVisits) : "")}>
+                            onClick={() => startEdit(url.shortCode, "remainingVisits", url.remainingVisits !== null && url.remainingVisits !== undefined ? String(url.remainingVisits) : "")}>
                             <Eye size={11} className="shrink-0" />
                             {url.remainingVisits != null ? `剩余 ${url.remainingVisits} 次` : "无限制"}
                             <Edit3 size={11} className="shrink-0 text-zinc-300 opacity-0 transition-opacity group-hover:opacity-100" />
