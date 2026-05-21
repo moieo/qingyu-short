@@ -60,7 +60,7 @@ model ShortUrl {
   plainPassword String?      @map("plain_password")
   expiresAt     DateTime?    @map("expires_at")
   visitCount    Int          @default(0) @map("visit_count")
-  maxVisits     Int?         @map("max_visits")
+  remainingVisits Int?       @map("remaining_visits")
   isActive      Boolean      @default(true) @map("is_active")
   userId        String       @map("user_id")
   user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)

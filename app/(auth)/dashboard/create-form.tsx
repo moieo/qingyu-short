@@ -123,7 +123,7 @@ export function CreateUrlForm({ onSuccess, onCancel, defaultDomain, defaultDomai
           note: note || undefined,
           domain: domainEnabled && selectedDomain ? selectedDomain : undefined,
           customCode: customCode || undefined,
-          maxVisits: maxVisits || undefined,
+          remainingVisits: maxVisits || undefined,
           expiration: finalExpiration,
           passwordType,
           customPassword:

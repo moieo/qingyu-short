@@ -40,7 +40,7 @@ export async function POST(
   }
 
   // 检查访问次数限制
-  if (url.maxVisits && url.visitCount >= url.maxVisits) {
+  if (url.remainingVisits != null && url.remainingVisits <= 0) {
     return error("短链接已达到访问次数上限", 410);
   }
 
@@ -60,7 +60,7 @@ export async function POST(
     }),
     prisma.shortUrl.update({
       where: { id: url.id },
-      data: { visitCount: { increment: 1 } },
+      data: { visitCount: { increment: 1 }, remainingVisits: { decrement: 1 } },
     }),
   ]);
 

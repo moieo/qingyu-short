@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   if (!user || user.deletedAt) return error("无效的 API Key", 401);
 
   try {
-    const { originalUrl, name, note, domain, customCode, maxVisits, expiration, passwordType, customPassword } = await req.json();
+    const { originalUrl, name, note, domain, customCode, maxVisits: remainingVisits, expiration, passwordType, customPassword } = await req.json();
     if (!originalUrl) return error("originalUrl 不能为空");
 
     let parsedUrl;
@@ -100,7 +100,7 @@ export async function POST(req: Request) {
         originalUrl,
         ...(name ? { name } : {}),
         ...(note ? { note } : {}),
-        maxVisits: maxVisits ? parseInt(maxVisits, 10) : undefined,
+        remainingVisits: remainingVisits ? parseInt(remainingVisits, 10) : undefined,
         password: passwordHash,
         passwordType: pwdType === "none" ? "NONE" : pwdType === "numeric" || pwdType === "random" ? "RANDOM_NUMERIC" : "CUSTOM_TEXT",
         plainPassword,

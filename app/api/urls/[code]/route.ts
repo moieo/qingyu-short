@@ -114,16 +114,16 @@ export async function PATCH(
   }
   if (body.isActive !== undefined) data.isActive = body.isActive;
 
-  // maxVisits: 需要 canSetMaxVisits 或 canFullEdit 权限
-  if (body.maxVisits !== undefined) {
+  // remainingVisits: 需要 canSetMaxVisits 或 canFullEdit 权限
+  if (body.remainingVisits !== undefined) {
     if (session.role !== "ADMIN") {
       const user = await prisma.user.findUnique({ where: { id: session.userId } });
-      const maxVal = body.maxVisits ? parseInt(body.maxVisits, 10) : null;
+      const maxVal = body.remainingVisits ? parseInt(body.remainingVisits, 10) : null;
       if (maxVal && !user?.canSetMaxVisits && !user?.canFullEdit)
         return error("无权限设置访问次数上限", 403);
-      data.maxVisits = maxVal;
+      data.remainingVisits = maxVal;
     } else {
-      data.maxVisits = body.maxVisits ? parseInt(body.maxVisits, 10) : null;
+      data.remainingVisits = body.remainingVisits ? parseInt(body.remainingVisits, 10) : null;
     }
   }
 

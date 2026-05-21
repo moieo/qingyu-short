@@ -20,13 +20,13 @@ interface ShortUrl {
   id: string; shortCode: string; domain: string | null; domainHttps?: boolean; originalUrl: string;
   name: string | null; note: string | null;
   passwordType: string; expiresAt: string | null;
-  visitCount: number; maxVisits: number | null; isActive: boolean; createdAt: string;
+  visitCount: number; remainingVisits: number | null; isActive: boolean; createdAt: string;
   user?: { id: string; name: string; email: string };
   /** 仅创建时返回，列表/详情 API 不返回此字段 */
   plainPassword?: string;
 }
 
-interface EditState { code: string; field: "name" | "note" | "originalUrl" | "expiresAt" | "maxVisits"; value: string; }
+interface EditState { code: string; field: "name" | "note" | "originalUrl" | "expiresAt" | "remainingVisits"; value: string; }
 interface UserBrief { id: string; name: string; email: string; }
 
 function StatsCard({ icon, label, value, className = "" }: { icon: React.ReactNode; label: string; value: string | number; className?: string }) {
@@ -158,7 +158,7 @@ export default function DashboardPage() {
 
   const [now] = useState(() => Date.now());
 
-  const isExhausted = (u: ShortUrl) => u.maxVisits != null && u.visitCount >= u.maxVisits;
+  const isExhausted = (u: ShortUrl) => u.remainingVisits != null && u.remainingVisits <= 0;
 
   const isExpired = (d: string | null) => d ? new Date(d).getTime() < now : false;
 
@@ -186,7 +186,7 @@ export default function DashboardPage() {
     if (editing) {
       return (
         <div className="flex items-center gap-1">
-          <input type={field === "maxVisits" ? "number" : "text"} value={editState!.value} onChange={e => { editValueRef.current = e.target.value; setEditState({ ...editState!, value: e.target.value }); }}
+          <input type={field === "remainingVisits" ? "number" : "text"} value={editState!.value} onChange={e => { editValueRef.current = e.target.value; setEditState({ ...editState!, value: e.target.value }); }}
             className="h-7 flex-1 rounded-md border border-zinc-300 bg-white px-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
             autoFocus onKeyDown={e => { if (e.key === "Enter") handleSaveEdit(); if (e.key === "Escape") setEditState(null); }}
             maxLength={field === "name" || field === "note" ? 50 : undefined} />
@@ -447,7 +447,7 @@ export default function DashboardPage() {
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
                     {canFullEdit ? (
                       <div className="inline-flex items-center gap-1">
-                        {editState?.code === url.shortCode && editState.field === "maxVisits" ? (
+                        {editState?.code === url.shortCode && editState.field === "remainingVisits" ? (
                           <div className="flex items-center gap-1">
                             <input type="number" value={editState.value} onChange={e => { editValueRef.current = e.target.value; setEditState({ ...editState!, value: e.target.value }); }}
                               className="h-6 w-16 rounded border border-zinc-300 bg-white px-1 text-xs focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
@@ -458,15 +458,15 @@ export default function DashboardPage() {
                           </div>
                         ) : (
                           <span className="group inline-flex cursor-pointer items-center gap-1 text-xs text-zinc-400 underline-offset-2 hover:underline dark:text-zinc-500"
-                            onClick={() => startEdit(url.shortCode, "maxVisits", url.maxVisits ? String(url.maxVisits) : "")}>
+                            onClick={() => startEdit(url.shortCode, "remainingVisits", url.remainingVisits ? String(url.remainingVisits) : "")}>
                             <Eye size={11} className="shrink-0" />
-                            {url.maxVisits ? `剩余 ${Math.max(0, url.maxVisits - url.visitCount)} 次` : "无限制"}
+                            {url.remainingVisits != null ? `剩余 ${url.remainingVisits} 次` : "无限制"}
                             <Edit3 size={11} className="shrink-0 text-zinc-300 opacity-0 transition-opacity group-hover:opacity-100" />
                           </span>
                         )}
                       </div>
                     ) : (
-                      <span className="inline-flex items-center gap-1"><Eye size={11} />{url.maxVisits ? `剩余 ${Math.max(0, url.maxVisits - url.visitCount)} 次` : "无限制"}</span>
+                      <span className="inline-flex items-center gap-1"><Eye size={11} />{url.remainingVisits != null ? `剩余 ${url.remainingVisits} 次` : "无限制"}</span>
                     )}
                     {canFullEdit ? (
                       <div className="inline-flex items-center gap-1">
@@ -519,7 +519,7 @@ export default function DashboardPage() {
       {/* 创建弹窗 */}
       <Dialog open={showCreate} onOpenChange={o => { if (!o) setShowCreate(false); }} title="创建短链接">
         <CreateUrlForm onSuccess={url => {
-          setUrls(p => [{ ...url, visitCount: 0, maxVisits: null, isActive: true, createdAt: url.createdAt || new Date().toISOString() } as ShortUrl, ...p]);
+          setUrls(p => [{ ...url, visitCount: 0, remainingVisits: null, isActive: true, createdAt: url.createdAt || new Date().toISOString() } as ShortUrl, ...p]);
           setShowCreate(false);
         }} onCancel={() => setShowCreate(false)} defaultDomain={defaultDomain} defaultDomainHttps={defaultDomainHttps} />
       </Dialog>

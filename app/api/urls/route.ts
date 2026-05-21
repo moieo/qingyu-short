@@ -113,11 +113,7 @@ export async function GET(req: Request) {
     where.isActive = true;
     where.expiresAt = { not: null, lt: new Date() };
   } else if (status === "exhausted") {
-    const exhausted = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT id FROM short_urls
-      WHERE max_visits IS NOT NULL AND visit_count >= max_visits
-    `;
-    where.id = { in: exhausted.map(r => r.id) };
+    where.remainingVisits = { lte: 0 };
   }
 
   const [urls, total] = await Promise.all([
@@ -161,7 +157,7 @@ export async function POST(req: Request) {
   if (!session) return error("未登录", 401);
 
   try {
-    const { originalUrl, name, note, domain, expiration, passwordType, customPassword, customCode, maxVisits } = await req.json();
+    const { originalUrl, name, note, domain, expiration, passwordType, customPassword, customCode, maxVisits: remainingVisits } = await req.json();
     if (!originalUrl) return error("原始 URL 不能为空");
     if (originalUrl.length > 2048) return error("URL 长度不能超过 2048 个字符");
     if (name && name.length > 50) return error("名称长度不能超过 50 个字符");
@@ -182,9 +178,9 @@ export async function POST(req: Request) {
     if (expiresAt === undefined) return error("无效的有效期格式");
 
     if (customCode && !user.canCustomCode) return error("无权限使用自定义短码");
-    if (maxVisits) {
+    if (remainingVisits) {
       if (!user.canSetMaxVisits) return error("无权限设置访问次数上限");
-      if (user.maxVisitsLimit && parseInt(maxVisits, 10) > user.maxVisitsLimit) return error("访问次数上限超过允许的最大值");
+      if (user.maxVisitsLimit && parseInt(remainingVisits, 10) > user.maxVisitsLimit) return error("访问次数上限超过允许的最大值");
     }
     if (expiration && expiration !== "permanent" && !user.canSetExpiration) return error("无权限设置有效期");
     if (!user.canCreatePermanent && expiresAt === null && (!expiration || expiration === "permanent")) {
@@ -236,7 +232,7 @@ export async function POST(req: Request) {
         originalUrl,
         ...(name ? { name } : {}),
         ...(note ? { note } : {}),
-        maxVisits: maxVisits ? parseInt(maxVisits, 10) : undefined,
+        remainingVisits: remainingVisits ? parseInt(remainingVisits, 10) : undefined,
         password: passwordHash,
         passwordType: pwdType,
         plainPassword,
@@ -256,7 +252,7 @@ export async function POST(req: Request) {
       originalUrl: created.originalUrl,
       name: created.name,
       note: created.note,
-      maxVisits: created.maxVisits,
+      remainingVisits: created.remainingVisits,
       passwordType: created.passwordType,
       plainPassword: created.plainPassword,
       expiresAt: created.expiresAt,
